@@ -1,0 +1,367 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Bottle Post</title>
+<meta name="claude:search" content="A small sea drawn as a living postage stamp. You write yourself a note, with a picture if you like, throw it in as a message in a bottle, and it washes up on the shore on a random day you can't see. Notes that come back can be kept on a shelf, thrown back or removed. Installed as an app from the Claude desktop app it is a see-through desktop widget. A time capsule of small notes to your future self.">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Kalam:wght@400&family=Karla:wght@400;600;700&family=Yeseva+One&display=swap">
+<script type="application/json" id="claude-artifacts-manifest">{"permissions":["overlay","notifications"]}</script>
+<style>
+:root{--deep:#0c454f;--dark:#08323b;--ink:#fdf8ea;--soft:#bfdcd8;--coral:#ff7a59;--paper:#fdf8ea;--pen:#1d3a4a}
+*{box-sizing:border-box;min-width:0}
+[hidden]{display:none!important}
+html,body{background:var(--deep)}
+body{margin:0;color:var(--ink);font:17px/1.5 Karla,ui-sans-serif,system-ui,sans-serif;overflow-x:clip}
+body.wait{visibility:hidden}
+h1,h2{font-family:"Yeseva One",Georgia,serif;font-weight:400;line-height:1.05;margin:0}
+h1{font-size:clamp(36px,5vw,52px)}h2{font-size:24px}
+p{margin:0}
+button,select,textarea{font:inherit;color:inherit}
+button{font-weight:700;font-size:16px;line-height:1.2;min-height:44px;padding:10px 18px;border:0;border-radius:22px;background:#19616b;color:var(--ink);cursor:pointer}
+button.go{background:var(--coral);color:#3a1206}
+button:disabled{opacity:.55;cursor:default}
+:focus-visible{outline:3px solid #fff;outline-offset:3px}
+#all{max-width:1120px;margin:auto;padding:clamp(20px,4vh,48px) clamp(16px,4vw,48px);display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);gap:clamp(24px,4vw,56px);align-items:start}
+#stamp{position:relative;width:min(100%,calc((100svh - 60px)*.8333));min-width:min(100%,320px);aspect-ratio:5/6;margin:0 auto}
+#stamp canvas{position:absolute;inset:0;width:100%;height:100%;display:block}
+#side{display:grid;gap:28px}
+#status{color:var(--soft);margin-top:10px;min-height:1.5em}
+#shore button{position:absolute;width:21%;height:12%;min-height:0;transform:translate(-50%,-50%);background:none;border-radius:20px;padding:0}
+
+/* the note being written */
+.sheet>div:first-child{display:flex;justify-content:space-between;align-items:center;gap:10px}
+.x{display:none}
+#write{background:var(--paper);color:var(--pen);border-radius:6px;padding:20px 22px;display:grid;gap:12px}
+#write textarea{width:100%;min-height:170px;resize:vertical;border:0;border-radius:0;padding:0 2px;background:repeating-linear-gradient(transparent 0 29px,#c4d5d3 29px 30px) local;font:19px/30px Kalam,"Comic Sans MS",cursive}
+#write textarea:focus{outline:2px solid #2a8390;outline-offset:6px;border-radius:2px}
+#write .row{display:flex;flex-wrap:wrap;gap:12px;align-items:center;justify-content:space-between}
+#write label{display:flex;align-items:center;gap:8px;font-weight:600}
+#write select{font-size:16px;min-height:44px;border:2px solid #9dbbb9;border-radius:10px;background:#fff;color:var(--pen);padding:4px 8px}
+#photo{display:flex;align-items:center;gap:12px}
+#photo img{width:72px;height:72px;object-fit:cover;border:4px solid #fff;box-shadow:0 1px 5px #0005;transform:rotate(-2deg)}
+#write .side{background:#dfe9e4;color:var(--pen)}
+#write.over{outline:3px dashed var(--coral);outline-offset:4px}
+#msg{font-weight:600}#msg.bad{color:#a62c0e}#msg:empty{display:none}
+.hint{font-size:15px;color:#43626b}
+
+/* the shelf */
+#list{list-style:none;margin:14px 0 0;padding:0;display:grid;gap:10px;border-bottom:8px solid #b9774a}
+#list button{width:100%;text-align:left;background:var(--paper);color:var(--pen);border-radius:4px 4px 0 0;padding:12px 16px;font:400 17px/1.35 Kalam,"Comic Sans MS",cursive;display:block}
+#list span{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;overflow-wrap:anywhere}
+#list small{display:block;font:600 14px/1.4 Karla,sans-serif;color:#43626b}
+#none{color:var(--soft);margin-top:8px}
+
+/* a note that came back */
+#read{position:absolute;inset:9% 8%;background:var(--paper);color:var(--pen);border-radius:4px;display:grid;grid-template-rows:auto minmax(0,1fr) auto;gap:10px;padding:22px 20px 16px;box-shadow:0 14px 40px #021b2499,inset 0 14px 10px -8px #d9cba6,inset 0 -14px 10px -8px #d9cba6}
+#when{font-weight:600;font-size:15px;color:#43626b}
+#body{overflow:auto}#body:focus-visible{outline-offset:-3px;outline-color:#2a8390}
+#text{white-space:pre-wrap;overflow-wrap:anywhere;font:20px/1.5 Kalam,"Comic Sans MS",cursive}
+#pic{display:block;width:auto;max-width:100%;min-height:0;margin:10px 0 6px;padding:8px;background:#fff;border-radius:2px;box-shadow:0 2px 8px #0004;transform:rotate(-1deg);cursor:zoom-in}
+#pic img{display:block;max-width:100%;max-height:44vh}
+#pic.big{position:fixed;inset:3%;z-index:5;margin:0;max-width:none;width:94%;display:grid;place-items:center;transform:none;background:#04222af2;cursor:zoom-out}
+#pic.big img{max-height:88vh}
+#nopic{font-size:15px;color:#a62c0e}
+#acts{display:flex;flex-wrap:wrap;gap:8px}
+#acts button{font-size:15px;padding:8px 14px}
+#acts button.quiet{background:none;color:var(--pen);text-decoration:underline;text-underline-offset:4px;padding:8px}
+#rmsg{color:#a62c0e;font-weight:600;font-size:15px}#rmsg:empty{display:none}
+
+#setup{grid-column:1/-1;border-top:2px dashed #3f7f86;padding-top:28px;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,2fr);gap:16px 40px}
+#setup button{margin-top:14px}
+ol{margin:0;padding-left:1.3em;display:grid;gap:8px;max-width:62ch}
+#bar,#set,#ask{display:none}
+@media(max-width:760px){#all,#setup{grid-template-columns:minmax(0,1fr)}#stamp{width:100%;max-width:440px}}
+
+/* in the installed app: only the stamp */
+.app,.app body{background:transparent;overflow:hidden;height:100%}
+.app.framed,.app.framed body{background:var(--deep)}
+.app #title,.app #setup,.app #status{display:none}
+.app #all{display:block;padding:0;max-width:none;height:100%}
+.app #stamp{position:fixed;inset:0;width:100%;height:100%;min-width:0;aspect-ratio:auto;user-select:none;-webkit-user-select:none}
+.app #drag{position:absolute;inset:0 0 34%;-webkit-app-region:drag;app-region:drag}
+.app button,.app .sheet,.app #read,.app #ask{-webkit-app-region:no-drag;app-region:no-drag}
+.app body{font-size:14px}
+.app #bar{position:absolute;left:8%;right:8%;bottom:6.2%;display:flex;gap:6px;justify-content:center;opacity:0;transition:opacity .2s}
+.app:hover #bar,.app.on #bar,.app #bar:focus-within,.app.new #bar{opacity:1}
+.app button{white-space:nowrap;font-size:13px;min-height:30px;padding:5px 12px;border-radius:15px}
+.app #side>.sheet{display:none;position:fixed;inset:5%;z-index:2;overflow:auto;border-radius:6px;padding:12px 14px}
+.app[data-sheet=write] #write,.app[data-sheet=set] #set{display:grid}.app[data-sheet=shelf] #shelf{display:block}
+.app[data-sheet] #bar{display:none}
+.app .x{display:block}
+.app h2{font-size:18px}
+.app #write{gap:8px;grid-template-rows:auto minmax(0,1fr)}
+.app #write textarea{min-height:60px;height:100%;resize:none;font-size:16px;line-height:26px;background-image:repeating-linear-gradient(transparent 0 25px,#c4d5d3 25px 26px);user-select:text;-webkit-user-select:text}
+.app #write textarea:focus{outline:0}
+.app #write select{min-height:30px;font-size:13px}
+.app #write .row{gap:8px}.app .hint{font-size:13px;line-height:1.35}
+.app #shelf,.app #set,.app #ask{background:var(--dark)}
+.app #list button{font-size:15px;border-radius:4px 4px 0 0;padding:8px 12px}.app #list small{font-size:13px}
+.app #read{padding:16px 14px 10px;inset:7%}.app #text{font-size:16px;user-select:text;-webkit-user-select:text}.app #pic{white-space:normal;border-radius:2px;padding:6px}.app #photo img{width:44px;height:44px}.app #when{font-size:13px}
+.app #acts{gap:4px}.app #acts button{font-size:13px;padding:5px 10px}
+.app #set{gap:8px;align-content:start}
+#set p.r{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:6px}
+#set button[aria-pressed=true]{background:var(--coral);color:#3a1206}
+#set .f{font-size:13px;color:var(--soft);line-height:1.35}
+.app #ask:not([hidden]){display:grid;gap:10px;justify-items:center;position:absolute;left:10%;right:10%;top:34%;border-radius:12px;padding:14px;text-align:center}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body class="wait">
+<main id="all">
+  <div id="stamp">
+    <canvas role="img" aria-label="A small sea and shore, drawn as a postage stamp"></canvas>
+    <div id="drag"></div>
+    <div id="shore"></div>
+    <div id="bar"><button id="bw" class="go">Write</button><button id="bs">Shelf</button><button id="bo">Options</button></div>
+    <div id="read" role="dialog" aria-label="A note that came back" hidden><p id="when"></p><div id="body" tabindex="0"><div id="text"></div><p id="nopic" hidden></p><button type="button" id="pic" aria-label="The picture you attached. Make it bigger" hidden><img alt="The picture you attached"></button></div><div><p id="rmsg" role="alert"></p><div id="acts"></div></div></div>
+    <div id="ask" hidden><p></p><button class="go"></button></div>
+  </div>
+  <div id="side">
+    <div id="title"><h1>Bottle Post</h1><p id="status" role="status">Looking out to sea…</p></div>
+    <form id="write" class="sheet">
+      <div><h2>Write yourself a note</h2><button type="button" class="x">Close</button></div>
+      <textarea id="note" maxlength="8000" aria-label="Your note" placeholder="Dear me,"></textarea>
+      <div id="photo" hidden><img alt="The picture on this note"><button type="button" id="unpic" class="side">Take it off</button></div>
+      <div id="addrow"><button type="button" id="addpic" class="side">Add a picture</button><input type="file" id="file" accept="image/*" hidden aria-label="Choose a picture"></div>
+      <div class="row"><label>Back within <select id="span"><option value="7">a week</option><option value="30">a month</option><option value="90">three months</option><option value="365">a year</option></select></label>
+      <button id="throw" class="go">Throw it in</button></div>
+      <p id="msg" role="status"></p>
+      <p class="hint">The sea picks the day at random and doesn’t say which.</p>
+    </form>
+    <section id="shelf" class="sheet"><div><h2>On the shelf</h2><button type="button" class="x">Close</button></div><p id="none">Notes you keep will stand here.</p><ul id="list" hidden></ul></section>
+    <section id="set" class="sheet"></section>
+  </div>
+  <section id="setup">
+    <div><h2>Put it on your Mac</h2><button id="inst" class="go" hidden>Install as app</button></div>
+    <ol>
+      <li>Open this page in the main window of the <b>Claude app for Mac</b>, version 6.28899.0 or later.</li>
+      <li>Open the menu on the page’s title, choose <b>Install as app</b>, then <b>Install</b>.</li>
+      <li>In the new window, press <b>Put it on my desktop</b>, then <b>Allow</b>.</li>
+      <li>Drag the stamp by its sky. Click the beach for writing, the shelf and options.</li>
+    </ol>
+  </section>
+</main>
+<script>
+{
+const $=q=>document.querySelector(q),root=document.documentElement,TAU=Math.PI*2,DAY=864e5;
+const still=matchMedia('(prefers-reduced-motion:reduce)').matches,mix=(a,b,t)=>a+(b-a)*t,clamp=v=>v<0?0:v>1?1:v,ease=t=>t*t*(3-2*t);
+const el=(tag,p={},...kids)=>{const e=Object.assign(document.createElement(tag),p);e.append(...kids);return e};
+/* small things that may be forgotten: the unsent draft, window place, options. Notes are never kept only here. */
+const store={get(k,d){try{const v=localStorage.getItem('bp-'+k);return v==null?d:JSON.parse(v)}catch(e){return d}},set(k,v){try{localStorage.setItem('bp-'+k,JSON.stringify(v))}catch(e){}}};
+
+/* ---------- the bottles ----------
+   One document per bottle in the page's private store:
+   {text, thrown, last, again, span, lands, state:'sea'|'shelf', kept, pic?}   pic names a picture kept by `pics`; older notes have none
+   A bottle is ashore when state is 'sea' and lands has passed, so nothing has to be running on the day. */
+let notes=new Map(),db=null,pics=null,loaded=false,shown=null,ashore=[];
+const landed=n=>n.state==='sea'&&n.lands<=Date.now(),keyOf=n=>n.id+':'+n.lands;
+/* hour of the day, Eastern time */
+const east=t=>{const p=new Intl.DateTimeFormat('en-US',{timeZone:'America/New_York',hour:'numeric',minute:'numeric',hourCycle:'h23'}).formatToParts(t),g=k=>+p.find(x=>x.type===k).value;return g('hour')+g('minute')/60};
+const random=n=>{const a=new Uint32Array(1);crypto.getRandomValues(a);return a[0]/4294967296*n};
+/* a random day inside the span, then a random time from 1 to 8 PM Eastern on it */
+const someDay=span=>{const t=Date.now()+(1+Math.floor(random(span-1)))*DAY;return Math.round(t+(13+random(7)-east(t))*36e5)};
+const slow=(p,ms=15000)=>Promise.race([p,new Promise((_,no)=>setTimeout(()=>no({code:'slow'}),ms))]);
+const day=t=>new Date(t).toLocaleDateString('en-US',{weekday:'long',month:'long',day:'numeric',year:'numeric'});
+const many=(n,w)=>n+' '+w+(n===1?'':'s');
+function got(snap){
+  notes=new Map();for(const s of snap.docs){const n=s.data();if(n&&typeof n.text==='string'&&+n.lands)notes.set(s.id,{...n,id:s.id})}
+  if(!snap.metadata.fromCache){loaded=true;trouble='';
+    /* a throw that looked failed but did arrive: take the words off the form */
+    const s=pending&&snap.docs.find(s=>s.id===pending.id);if(s&&!s.metadata.hasPendingWrites&&!busy&&s.data().text===$('#note').value.trim()&&(s.data().pic||'')===(pending.pic||'')){clear();say('That note did make it out to sea.')}}
+  refresh();
+}
+let trouble='';
+function refresh(){
+  const all=[...notes.values()],now=all.filter(landed).sort((a,b)=>a.lands-b.lands),sea=all.filter(n=>n.state==='sea'&&!landed(n)).length;
+  const keys=now.map(n=>n.id).join();count=loaded||all.length?sea:null;
+  if(keys!==ashore.map(n=>n.id).join()||now.some((n,i)=>keyOf(n)!==keyOf(ashore[i]))){ashore=now;lay()}
+  $('#status').textContent=trouble||(!loaded&&!all.length?'Looking out to sea…':(sea?many(sea,'bottle')+' out at sea.':'Nothing out at sea.')+(now.length?' '+(now.length===1?'One is waiting on the shore.':now.length+' are waiting on the shore.'+(now.length>5?' The beach shows five at a time.':'')):''));
+  root.classList.toggle('new',loaded&&!all.length);
+  const kept=all.filter(n=>n.state==='shelf').sort((a,b)=>b.kept-a.kept);$('#none').hidden=!!kept.length;$('#list').hidden=!kept.length;
+  const sig=kept.map(n=>n.id+n.kept).join();if(sig!==$('#list').sig){$('#list').sig=sig;$('#list').replaceChildren(...kept.map(n=>el('li',{},el('button',{type:'button',onclick:()=>open(n.id)},el('span',{textContent:n.text||'A picture'}),el('small',{textContent:'Thrown '+day(n.thrown)+(n.pic&&n.text?', with a picture':'')})))))}
+  if(shown&&!notes.has(shown))shut();notify();wake();
+}
+
+/* ---------- writing ---------- */
+const note=$('#note'),span=$('#span');let pending=null,busy=false,photo='';
+const say=(t,bad)=>{$('#msg').textContent=t;$('#msg').className=bad?'bad':''};
+const draft=()=>store.set('draft',{text:note.value,span:span.value,pending});
+const clear=()=>{note.value='';pending=null;setPhoto('');draft()};
+/* one picture to a note, made smaller here before it goes anywhere */
+function setPhoto(url){photo=url;$('#photo').hidden=!url;$('#addrow').hidden=!!url||!pics;if(url)$('#photo img').src=url;else $('#photo img').removeAttribute('src');store.set('draft-pic',url)}
+const picture=url=>new Promise((yes,no)=>{const i=new Image();i.onload=()=>yes(i);i.onerror=()=>no({code:'picture'});i.src=url});
+async function shrink(url){const i=await picture(url),k=Math.min(1,1600/Math.max(i.naturalWidth,i.naturalHeight)),c=el('canvas',{width:Math.max(1,Math.round(i.naturalWidth*k)),height:Math.max(1,Math.round(i.naturalHeight*k))}),q=c.getContext('2d');q.fillStyle='#fff';q.fillRect(0,0,c.width,c.height);q.imageSmoothingQuality='high';q.drawImage(i,0,0,c.width,c.height);return c.toDataURL('image/jpeg',.86)}
+async function attach(url){if(busy||!url)return;if(!pics)return say('Pictures can’t be kept here right now, so it wasn’t added.',true);say('Getting the picture ready…');try{const small=await shrink(url);if(busy)return;if(pending)pending.pic='';setPhoto(small);draft();say('')}catch(e){console.error(e);say('That file couldn’t be read as a picture. What you wrote is still here.',true)}}
+const attachFile=async f=>{if(!f)return;const url=URL.createObjectURL(f);try{await attach(url)}finally{URL.revokeObjectURL(url)}};
+const imageIn=d=>[...(d?.files||[])].find(f=>f.type.startsWith('image/')||/\.(heic|heif)$/i.test(f.name));
+$('#addpic').onclick=async()=>{if(!pics?.pick)return $('#file').click();try{const url=await pics.pick();if(url)await attach(url)}catch(e){console.error(e);say('That file couldn’t be read as a picture. What you wrote is still here.',true)}};
+$('#file').onchange=e=>{const f=e.target.files[0];attachFile(f).then(()=>{e.target.value=''})};
+$('#unpic').onclick=()=>{if(busy)return;if(pending)pending.pic='';setPhoto('');draft();$('#addpic').focus()};
+note.addEventListener('paste',e=>{const f=imageIn(e.clipboardData);if(f){e.preventDefault();attachFile(f)}});
+addEventListener('dragover',e=>{if([...(e.dataTransfer?.types||[])].includes('Files')){e.preventDefault();$('#write').classList.add('over')}});
+addEventListener('dragleave',e=>{if(!e.relatedTarget)$('#write').classList.remove('over')});
+addEventListener('drop',e=>{$('#write').classList.remove('over');if(!e.dataTransfer?.files.length)return;e.preventDefault();const f=imageIn(e.dataTransfer);if(!f)return say('That isn’t a picture, so it wasn’t added.',true);if(root.classList.contains('app'))sheet('write');attachFile(f)});
+const why=e=>e&&e.code==='slow'?'No answer yet, so I can’t tell if it saved. What you wrote is still here. Throw it again and it won’t come back twice.':e&&e.code==='quota_exceeded'?'The sea is full, so this didn’t save. What you wrote is still here. Remove a few old notes, then throw it again.':'That didn’t save. What you wrote is still here, so try again in a moment.';
+note.oninput=()=>{say('');draft()};span.onchange=draft;
+$('#write').onsubmit=async e=>{
+  e.preventDefault();const text=note.value.trim();if(busy)return;if(!text&&!photo){say('Write a few words or add a picture first.',true);note.focus();return}
+  if(!db){say('Your notes can’t be reached yet, so I’m not throwing this. What you wrote is still here.',true);return}
+  const old=pending&&notes.get(pending.id);if(!pending||old&&(old.text!==text||(old.pic||'')!==(pending.pic||'')))pending={id:'b'+Date.now().toString(36)+Math.floor(random(1e9)).toString(36),pic:''};
+  draft();busy=true;$('#throw').disabled=true;say('Rolling it up…');const t=Date.now(),s=+span.value,doc={text,thrown:t,last:t,again:0,span:s,lands:someDay(s),state:'sea',kept:0};
+  try{if(photo){if(!pending.pic){pending.pic=await slow(pics.put(photo),90000);draft()}doc.pic=pending.pic}
+    await slow(db.doc('bottles/'+pending.id).set(doc));notes.set(pending.id,{...doc,id:pending.id});clear();say('It’s on its way.');sheet('');toss();refresh()}
+  catch(err){console.error(err);say(why(err),true)}
+  busy=false;$('#throw').disabled=false;
+};
+
+/* ---------- reading ---------- */
+let from=null;
+function open(id){const n=notes.get(id);if(!n)return;shown=id;from=document.activeElement;sheet('');$('#rmsg').textContent='';
+  $('#when').textContent='Thrown '+day(n.thrown)+'.'+(n.again?` Thrown back ${n.again===1?'once':n.again+' times'}, last on ${day(n.last)}.`:'');$('#text').textContent=n.text;const pb=$('#pic'),miss=$('#nopic');pb.hidden=true;pb.className='';miss.hidden=true;pb.firstChild.removeAttribute('src');
+  if(n.pic){miss.hidden=false;miss.textContent='Unrolling the picture…';(async()=>{try{if(!pics)throw{code:'none'};const u=await slow(pics.get(n.pic),60000);await picture(u);if(shown!==id)return;pb.firstChild.src=u;pb.hidden=false;miss.hidden=true}catch(e){console.error(e);if(shown===id)miss.textContent='The picture on this note can’t be shown right now. Close this and open it again to try once more.'}})()}
+ $('#body').scrollTop=0;
+  const act=(t,c,f)=>el('button',{type:'button',textContent:t,className:c,onclick:f}),shelf=n.state==='shelf',gone=act('Remove','quiet',()=>{if(gone.sure)return change(d=>d.delete(),()=>{notes.delete(id);if(n.pic)pics?.drop(n.pic).catch(console.error)});gone.sure=1;gone.textContent='Remove for good?'});
+  const back=act('Throw it back','',()=>{const t=Date.now(),c={state:'sea',last:t,again:(n.again||0)+1,lands:someDay(n.span||30)};change(d=>d.update(c),()=>{notes.set(id,{...n,...c});toss()})});
+  const keep=act('Keep it','go',()=>{const c={state:'shelf',kept:Date.now()};change(d=>d.update(c),()=>notes.set(id,{...n,...c}))});
+  $('#acts').replaceChildren(...(shelf?[]:[keep]),back,gone,act(shelf?'Close':'Leave it here','quiet',shut));$('#read').hidden=false;$('#body').focus({preventScroll:true});
+  if(!root.classList.contains('app'))$('#stamp').scrollIntoView({block:'nearest',behavior:still?'auto':'smooth'});
+  async function change(write,after){const b=[...$('#acts').children];b.forEach(x=>x.disabled=true);$('#rmsg').textContent='';
+    try{if(!db)throw{code:'none'};await slow(write(db.doc('bottles/'+id)));after();shut();refresh()}
+    catch(e){console.error(e);if(shown===id){$('#rmsg').textContent='That didn’t save, so nothing changed here. Try again in a moment.';b.forEach(x=>x.disabled=false)}}}
+}
+function shut(){if($('#read').hidden)return;$('#read').hidden=true;shown=null;if(from&&from.isConnected)from.focus({preventScroll:true});wake()}
+function sheet(s){if(s)root.dataset.sheet=s;else delete root.dataset.sheet;if(s==='write'){if(!$('#msg').className)say('');note.focus()}wake()}
+$('#pic').onclick=()=>$('#pic').classList.toggle('big');$('#bw').onclick=()=>sheet('write');$('#bs').onclick=()=>sheet('shelf');document.querySelectorAll('.x').forEach(b=>b.onclick=()=>sheet(''));
+addEventListener('keydown',e=>{if(e.key==='Escape'){if($('#pic').className)$('#pic').className='';else if(!$('#read').hidden)shut();else sheet('')}});
+
+/* ---------- the picture, on a 500 by 600 stamp ---------- */
+const cv=$('#stamp canvas'),g=cv.getContext('2d'),paper=el('canvas'),HZ=228;let S=1,count=null,flying=null,arriving=new Map(),seat=new Map(),seed=7;
+const rnd=()=>(seed=seed*16807%2147483647)/2147483647,hex=h=>[1,3,5].map(i=>parseInt(h.slice(i,i+2),16));
+const HOURS=[[0,'#0f1f45','#33557f','#24557a','#0c2b48','#777b92','#142f4a',1],[5,'#16284f','#46658c','#24557a','#0c2b48','#777b92','#142f4a',1],[6.7,'#6f86bd','#ffc2a1','#86b3bd','#2a7488','#e0b498','#4b6582',.2],[9,'#3fa9cf','#cdefe4','#3fb0b8','#0e7387','#f6d39a','#357c7f',0],[15.5,'#3fa9cf','#d9f0dc','#3fb0b8','#0e7387','#f6d39a','#357c7f',0],[17.6,'#5280ad','#ffc27e','#62a6ac','#1a6479','#efb882','#3b6077',.12],[19.3,'#46407a','#ee8465','#776f98','#2a4870','#b08585','#2c3761',.65],[21,'#0f1f45','#33557f','#24557a','#0c2b48','#777b92','#142f4a',1],[24,'#0f1f45','#33557f','#24557a','#0c2b48','#777b92','#142f4a',1]].map(r=>r.map(v=>typeof v==='string'?hex(v):v));
+const rgb=c=>`rgb(${c.map(v=>v|0)})`,blend=(a,b,t)=>a.map((v,i)=>mix(v,b[i],t));
+function mood(h){let i=0;while(HOURS[i+1][0]<h)i++;const a=HOURS[i],b=HOURS[i+1],t=(h-a[0])/(b[0]-a[0]);return a.map((v,k)=>Array.isArray(v)?blend(v,b[k],t):mix(v,b[k],t))}
+const oval=(q,x,y,a,b,r=0)=>{q.beginPath();q.ellipse(x,y,a,b,r,0,TAU);q.fill()};
+const shoreAt=(x,t)=>402+11*Math.sin(x/88+.5)-x*.03+9*Math.sin(t*.45)+3*Math.sin(x/40+t*.7);
+const SLOTS=[[150,462,-.28],[336,450,.22],[244,494,-.1],[414,496,.34],[82,508,.16]],STARS=[...Array(34)].map(()=>[30+rnd()*440,32+rnd()*150,.5+rnd()]),SPECKS=[...Array(60)].map(()=>[30+rnd()*440,425+rnd()*145,.8+rnd()*1.3]);
+/* a glass bottle lying along x, cork to the right, light from the upper left */
+function bottle(q,x,y,s,r,open){q.save();q.translate(x,y);q.rotate(r);q.scale(s,s);
+  const body=()=>{q.beginPath();q.moveTo(-36,-13);q.quadraticCurveTo(-41,0,-36,13);q.lineTo(6,13);q.bezierCurveTo(18,13,17,6,26,5.5);q.lineTo(35,5.5);q.lineTo(35,-5.5);q.lineTo(26,-5.5);q.bezierCurveTo(17,-6,18,-13,6,-13);q.closePath()};
+  q.fillStyle='#b9713c';q.fillRect(34,-4.5,9,9);q.fillStyle='#d99a62';q.fillRect(34,-4.5,9,3);
+  body();q.fillStyle='#7fd0b4d0';q.fill();q.save();q.clip();
+  if(!open){q.fillStyle='#fff6dc';q.beginPath();q.roundRect(-27,-6,36,13,3);q.fill();q.fillStyle='#e3d1a4';q.fillRect(-27,3,36,4);q.fillStyle='#ff7a59';q.fillRect(-12,-6,4,13);oval(q,9,.5,2.5,6.5)}
+  q.fillStyle='#2f8f7c66';q.fillRect(-45,6,90,10);q.fillStyle='#ffffffb0';q.beginPath();q.roundRect(-31,-10,30,3,2);q.fill();q.fillRect(22,-4,11,1.6);q.restore();
+  body();q.strokeStyle='#1d6b60';q.lineWidth=1.8;q.stroke();q.fillStyle='#5fb79c';q.fillRect(31,-7,4,14);q.restore()}
+function stampPaper(){ /* perforated edge, its shadow, and the printed margin: drawn once per size */
+  paper.width=cv.width;paper.height=cv.height;const q=paper.getContext('2d');q.scale(S,S);q.shadowColor='#02141c80';q.shadowBlur=9*S;q.shadowOffsetY=3*S;
+  const x0=8,y0=6,w=484,h=584,R=6.2;q.fillStyle='#fdf8ea';q.beginPath();
+  const nx=24,ny=29,sx=w/nx,sy=h/ny;q.moveTo(x0,y0);
+  for(let i=0;i<nx;i++){const c=x0+(i+.5)*sx;q.lineTo(c-R,y0);q.arc(c,y0,R,Math.PI,0,true)}q.lineTo(x0+w,y0);
+  for(let i=0;i<ny;i++){const c=y0+(i+.5)*sy;q.lineTo(x0+w,c-R);q.arc(x0+w,c,R,-Math.PI/2,Math.PI/2,true)}q.lineTo(x0+w,y0+h);
+  for(let i=nx-1;i>=0;i--){const c=x0+(i+.5)*sx;q.lineTo(c+R,y0+h);q.arc(c,y0+h,R,0,Math.PI,true)}q.lineTo(x0,y0+h);
+  for(let i=ny-1;i>=0;i--){const c=y0+(i+.5)*sy;q.lineTo(x0,c+R);q.arc(x0,c,R,Math.PI/2,-Math.PI/2,true)}q.closePath();q.fill();
+  q.shadowColor='transparent';q.globalCompositeOperation='destination-out';q.fillRect(28,26,444,544);}
+function paint(t,hour){
+  const [,top,low,far,near,sand,hill,night]=mood(hour),q=g;q.setTransform(S,0,0,S,0,0);q.clearRect(0,0,500,600);q.save();q.beginPath();q.rect(27,25,446,546);q.clip();
+  let f=q.createLinearGradient(0,25,0,HZ);f.addColorStop(0,rgb(top));f.addColorStop(1,rgb(low));q.fillStyle=f;q.fillRect(27,25,446,HZ);
+  if(night>.3){q.fillStyle='#fff';for(const[x,y,r]of STARS){q.globalAlpha=(night-.3)*(.6+.4*Math.sin(t*r+x));oval(q,x,y,r,r)}q.globalAlpha=1}
+  const up=hour>6.2&&hour<18.4,p=up?(hour-6.2)/12.2:((hour+24-18.4)%24)/11.8,X=110+250*p,Y=212-105*Math.sin(Math.PI*p);
+  q.fillStyle=up?'#fff2bd':'#f4f0dc';q.globalAlpha=.22;oval(q,X,Y,up?40:30,up?40:30);q.globalAlpha=1;oval(q,X,Y,up?25:19,up?25:19);if(!up){q.fillStyle='#d5d6cc';oval(q,X-6,Y-4,4,3);oval(q,X+5,Y+5,5.5,4.5)}
+  const cloud=blend(low,[255,255,255],.55-.35*night);for(const[x,y,s,v]of[[60,120,1,2.2],[300,92,.75,1.5],[420,160,.55,1]]){const cx=((x+t*v)%560)-30;q.fillStyle=rgb(cloud);oval(q,cx,y,44*s,11*s);oval(q,cx-12*s,y-9*s,20*s,14*s);oval(q,cx+14*s,y-6*s,16*s,11*s)}
+  /* far islands, headland, lighthouse */
+  q.fillStyle=rgb(blend(hill,low,.6));q.beginPath();q.moveTo(27,HZ+4);q.quadraticCurveTo(75,196,130,214);q.quadraticCurveTo(170,220,205,HZ+4);q.fill();
+  const lx=408,ly=136;if(night>.25){const L=430*Math.cos(t*.5);f=q.createLinearGradient(lx,0,lx+L,0);f.addColorStop(0,`rgba(255,238,170,${.6*night})`);f.addColorStop(1,'rgba(255,238,170,0)');q.fillStyle=f;q.beginPath();q.moveTo(lx,ly-3);q.lineTo(lx+L,ly-26);q.lineTo(lx+L,ly+30);q.lineTo(lx,ly+3);q.fill()}
+  q.fillStyle=rgb(hill);q.beginPath();q.moveTo(292,HZ+6);q.bezierCurveTo(330,222,350,196,392,197);q.bezierCurveTo(430,194,450,184,473,180);q.lineTo(473,HZ+6);q.fill();q.fillStyle=rgb(blend(hill,low,.28));q.beginPath();q.moveTo(318,221);q.bezierCurveTo(345,200,365,196,392,197);q.bezierCurveTo(430,194,450,184,473,180);q.lineTo(473,188);q.bezierCurveTo(440,200,360,204,318,221);q.fill();
+  const lit=1-.5*night;q.save();q.beginPath();q.moveTo(397,200);q.lineTo(401,146);q.lineTo(415,146);q.lineTo(419,200);q.closePath();q.fillStyle=rgb([253*lit+10,248*lit+16,234*lit+24]);q.fill();q.clip();q.fillStyle=rgb([232*lit,82*lit,58*lit]);q.fillRect(390,158,40,13);q.fillRect(390,184,40,13);q.fillStyle='#08323b40';q.fillRect(410,140,20,64);q.restore();
+  q.fillStyle='#173a44';q.fillRect(398,143,20,4);q.fillStyle=night>.25?'#fff0ae':'#cfe9e2';q.fillRect(402,131,12,12);q.fillStyle='#d5492f';q.beginPath();q.moveTo(399,131);q.quadraticCurveTo(408,119,417,131);q.fill();
+  /* sand, then the sea over it */
+  q.fillStyle=rgb(sand);q.fillRect(27,350,446,221);q.fillStyle=rgb(blend(sand,near,.3));q.beginPath();q.moveTo(27,350);for(let x=27;x<=479;x+=12)q.lineTo(x,shoreAt(x,3.5)+8);q.lineTo(479,350);q.fill();
+  q.fillStyle=rgb(blend(sand,[90,60,50],.28));for(const[x,y,r]of SPECKS)q.fillRect(x,y,r,r);
+  q.save();q.beginPath();q.moveTo(27,HZ);q.lineTo(473,HZ);for(let x=475;x>=19;x-=8)q.lineTo(x,shoreAt(x,t));q.closePath();q.clip();
+  for(let i=0;i<8;i++){const y=HZ+182*Math.pow(i/8,1.45),a=.6+i*.75,k=.075-.006*i;q.fillStyle=rgb(i>6?blend(near,[190,240,225],.28*(1-night*.7)):blend(far,near,i/6));q.beginPath();q.moveTo(27,430);for(let x=27;x<=475;x+=8)q.lineTo(x,y+a*Math.sin(x*k+t*(.5+.1*i)*(i%2?1:-1)+i*2)+a*.5*Math.sin(x*k*.43-t*.4+i));q.lineTo(475,430);q.fill()}
+  q.fillStyle=up?'#fff3c4':'#f4f0dc';for(let i=0;i<15;i++){const y=HZ+5+i*i*.62,w=(5+i*1.7)*(.6+.4*Math.sin(t*1.3+i*2.3));q.globalAlpha=.55-.025*i;q.fillRect(X+Math.sin(i*5.1+t*.25)*(3+i*1.6)-w/2,y,w,1.2+i*.1)}q.globalAlpha=1;
+  q.strokeStyle='#fff';q.lineCap='round';q.lineWidth=2;for(let i=0;i<9;i++){const c=(t*.16+i*.37)%1,x=50+(i*137)%400,y=265+(i*53)%105,w=(8+y/22)*Math.sin(Math.PI*c);q.globalAlpha=.5*Math.sin(Math.PI*c)*(1-.5*night);q.beginPath();q.moveTo(x-w,y);q.quadraticCurveTo(x,y-4,x+w,y);q.stroke()}q.globalAlpha=1;q.restore();
+  const foam=(o,w,al)=>{q.globalAlpha=al;q.lineWidth=w;q.beginPath();for(let x=20;x<=480;x+=8)q.lineTo(x,shoreAt(x,t)+o+1.6*Math.sin(x*.09+t));q.stroke();q.globalAlpha=1};q.strokeStyle=rgb([255-90*night,255-70*night,250-40*night]);foam(0,6,1);foam(-11,2,.55);foam(-24,1.4,.35);
+  /* things on the beach */
+  const sh=n=>rgb(blend(hex(n),[25,45,85],.42*night));q.fillStyle=sh('#e8674a');q.save();q.translate(292,533);q.rotate(.4);q.beginPath();for(let i=0;i<10;i++){const r=i%2?5:13,a=i*TAU/10;q.lineTo(r*Math.sin(a),-r*Math.cos(a))}q.lineJoin='round';q.closePath();q.fill();q.lineWidth=5;q.strokeStyle=sh('#e8674a');q.stroke();q.restore();
+  q.fillStyle=sh('#fff4e2');q.beginPath();q.moveTo(196,552);q.arc(196,552,11,Math.PI*1.08,Math.PI*1.92);q.closePath();q.fill();q.strokeStyle=sh('#d79c8a');q.lineWidth=1.2;for(const a of[-.8,-.3,.3,.8]){q.beginPath();q.moveTo(196,551);q.lineTo(196+10*Math.sin(a),552-10*Math.cos(a));q.stroke()}
+  q.lineWidth=3;for(let i=0;i<13;i++){const x=30+i*5.5,h=30+(i*37)%42,b=Math.sin(t*.8+i*.4)*4+(i-5)*2.4;q.strokeStyle=sh(i%3?'#5d8a4e':'#8aa85a');q.beginPath();q.moveTo(x,575);q.quadraticCurveTo(x+b*.2,575-h*.6,x+b,575-h);q.stroke()}
+  /* bottles ashore, coming in, going out */
+  for(const n of ashore.slice(0,5)){const s=SLOTS[seat.get(n.id)];if(!s)continue;let[x,y,r]=s;const a=arriving.get(n.id);if(a!=null){const u=clamp((t-a)/5.5);if(t<a)continue;if(u>=1)arriving.delete(n.id);const e=ease(u);x=mix(s[0]+(s[0]>250?-70:70),s[0],e);y=mix(285,s[1],e)+(1-u)*4*Math.sin(t*3);r+=(1-e)*(.5*Math.sin(t*2.4)-.5);bottle(q,x,y,mix(.35,1.15,e),r);continue}
+    q.fillStyle='#4a2f3055';oval(q,x+5,y+15,42,8,r);bottle(q,x,y,1.15,r,shown===n.id)}
+  if(flying!=null){const u=t-flying;if(u>11)flying=null;else if(u<1){const e=u;bottle(q,mix(150,238,e),mix(540,352,e)-150*Math.sin(Math.PI*e*.92),mix(1.35,.8,e),-1.2+e*8)}
+    else{const v=clamp((u-1)/10),e=1-Math.pow(1-v,1.7),x=238-70*e+16*Math.sin(v*5),y=mix(352,HZ+7,e)+(1-e)*4*Math.sin(t*2.6);q.globalAlpha=clamp((1-v)*5);bottle(q,x,y,mix(.8,.1,e),.35*Math.sin(t*2.1)*(1-e*.6)-.25);q.globalAlpha=1;
+      if(u<2.6){const w=(u-1)/1.6;q.strokeStyle='#fff';q.globalAlpha=1-w;q.lineWidth=2.5;for(const k of[1,.55]){q.beginPath();q.ellipse(238,356,46*w*k+6,13*w*k+2,0,0,TAU);q.stroke()}q.fillStyle='#fff';for(let i=0;i<7;i++){const a=i/6*Math.PI;oval(q,238-Math.cos(a)*34*w,352-Math.sin(a)*60*w+70*w*w,2.6*(1-w)+.5,2.6*(1-w)+.5)}q.globalAlpha=1}}}
+  /* the stamp's print: how many are at sea is its value, today is its postmark */
+  q.fillStyle='#fffaf0';q.textBaseline='alphabetic';q.textAlign='left';if(count!=null){q.font='56px "Yeseva One",Georgia,serif';q.fillText(count,42,82);const w=q.measureText(count).width;q.font='20px "Yeseva One",Georgia,serif';q.fillText('at sea',50+w,82)}
+  const d=new Date(),ink=night>.4?'#dfe8f2':'#12384a';q.globalAlpha=.62;q.strokeStyle=q.fillStyle=ink;q.save();q.translate(417,74);q.rotate(-.16);q.lineWidth=2;for(const r of[36,26]){q.beginPath();q.arc(0,0,r,0,TAU);q.stroke()}q.textAlign='center';q.font='700 15px Karla,sans-serif';q.fillText(d.toLocaleDateString('en-US',{month:'short'}),0,-3);q.font='19px "Yeseva One",Georgia,serif';q.fillText(d.getDate(),0,15);
+  for(let i=0;i<4;i++){q.beginPath();for(let x=-118;x<=-40;x+=4)q.lineTo(x,-15+i*10+3*Math.sin(x*.16));q.stroke()}q.restore();q.globalAlpha=1;q.restore();
+  q.setTransform(1,0,0,1,0,0);q.drawImage(paper,0,0)}
+
+/* ---------- when to draw ---------- */
+let timer=0,clock=null;const secs=()=>performance.now()/1000,hourNow=()=>{if(clock!=null)return clock;const d=new Date();return d.getHours()+d.getMinutes()/60};
+function frame(){clearTimeout(timer);if(document.hidden)return;const t=still?1:secs();paint(t,hourNow());if(!still)timer=setTimeout(()=>requestAnimationFrame(frame),flying!=null||arriving.size?16:60)}
+function wake(){clearTimeout(timer);timer=setTimeout(frame,0)}
+function size(){const b=cv.getBoundingClientRect(),d=Math.min(2,devicePixelRatio||1),w=Math.round(b.width*d);if(!w||cv.width===w)return;cv.width=w;cv.height=Math.round(w*1.2);S=w/500;stampPaper();frame()}
+function toss(){if(!still)flying=secs();if(!root.classList.contains('app'))$('#stamp').scrollIntoView({block:'nearest',behavior:still?'auto':'smooth'});wake()}
+/* give each bottle ashore a place, and float in the ones you haven't seen yet */
+function lay(){const five=ashore.slice(0,5),seen=new Set(store.get('seen',[]));for(const id of[...seat.keys()])if(!five.some(n=>n.id===id)){seat.delete(id);arriving.delete(id)}
+  let wait=0;for(const n of five){if(!seat.has(n.id)){const used=new Set(seat.values());seat.set(n.id,[0,1,2,3,4].find(i=>!used.has(i)))}if(!seen.has(keyOf(n))){if(!still)arriving.set(n.id,secs()+.4+1.6*wait++);seen.add(keyOf(n))}}
+  if(loaded)store.set('seen',ashore.map(keyOf).filter(k=>seen.has(k)));
+  $('#shore').replaceChildren(...five.map(n=>{const s=SLOTS[seat.get(n.id)],b=el('button',{type:'button',title:'Open this bottle',onclick:()=>open(n.id)});b.setAttribute('aria-label','Open the bottle thrown '+day(n.thrown));b.style.left=s[0]/5+'%';b.style.top=s[1]/6+'%';return b}))}
+
+/* ---------- installed on the desktop ---------- */
+let notify=()=>{};
+const reveal=()=>{if(!document.body.classList.contains('wait'))return;document.body.classList.remove('wait');size()};setTimeout(reveal,4000);
+const SIZES={S:[270,324],M:[330,396],L:[430,516]};
+async function widget(d){
+  root.classList.add('app','framed');const opt={size:'M',top:false,notice:false,...store.get('opt',{})};if(!SIZES[opt.size])opt.size='M';
+  const save=()=>store.set('opt',opt),ask=$('#ask'),tell=(t,label,f)=>{ask.hidden=!t;ask.firstChild.textContent=t||'';const b=ask.lastChild;b.hidden=!label;b.textContent=label||'';b.onclick=f};
+  /* these must be the same on every load, or the window reloads forever */
+  const look=()=>({frame:false,transparent:true,hasShadow:false,alwaysOnTop:opt.top,dragHeight:0,maximizable:false,fullscreenable:false,resizable:false,width:330,height:396,minWidth:250,minHeight:300});
+  const lit=()=>root.classList.toggle('on',document.hasFocus());addEventListener('focus',lit);addEventListener('blur',lit);lit();
+  let bare=false;const settle=async()=>{const[w,h]=SIZES[opt.size],at=store.get('at',null);
+    try{const seen=at&&(await d.screen.getAllDisplays()).some(({workArea:a})=>at.x+w/2>a.x&&at.x+w/2<a.x+a.width&&at.y+h/2>a.y&&at.y+h/2<a.y+a.height);await d.window.setBounds(seen?{x:at.x,y:at.y,width:w,height:h}:{width:w,height:h})}catch(e){console.error(e)}
+    d.window.setVisibleOnAllWorkspaces(true).catch(console.error)};
+  const float=async()=>{try{const r=await d.window.setOptions(look());if(r.reloading)return;if(r.applied==='next_open')return tell('Almost there. Quit this app with Command-Q and open it again.');bare=true;root.classList.remove('framed');tell('');await settle()}
+    catch(e){console.error(e);if(await d.permissions.state('overlay').catch(()=>'')==='denied')tell('It needs “Float over other windows” to leave this frame.','Open permissions',()=>d.permissions.manage().then(start,console.error));else tell('The window couldn’t change just now.','Try again',float)}};
+  const start=async()=>{const s=await d.permissions.state('overlay').catch(()=>'unavailable');if(s==='granted')await float();else if(s==='denied')tell('');else tell('Ready to leave this frame?','Put it on my desktop',float)};
+  setInterval(()=>{if(bare&&!document.hidden)d.window.getBounds().then(b=>store.set('at',{x:b.x,y:b.y}),()=>{})},20000);
+  /* one quiet notice when something lands, only from noon to 10 PM Eastern */
+  let sending=false;notify=async()=>{const told=store.get('told',[]),h=east(Date.now()),fresh=ashore.filter(n=>!told.includes(keyOf(n)));if(!opt.notice||!loaded||sending||!fresh.length||h<12||h>=22)return;sending=true;
+    try{await d.notification.show({body:fresh.length===1?'A bottle washed up on your shore.':fresh.length+' bottles washed up on your shore.'});store.set('told',ashore.map(keyOf))}catch(e){console.error(e)}sending=false};
+  let hint='Off. If you turn it on, it only speaks up between noon and 10 PM Eastern, while this app is open.';
+  const pick=(name,list,val,f)=>{const box=el('span');for(const[t,v]of list){const b=el('button',{type:'button',textContent:t,onclick:async()=>{await f(v);save();fill();$('#set').querySelector(`[aria-label="${name} ${t}"]`).focus()}});b.setAttribute('aria-pressed',v===val);b.setAttribute('aria-label',name+' '+t);box.append(b,' ')}return el('p',{className:'r'},name,box)};
+  const yes=[['On',true],['Off',false]],fill=()=>$('#set').replaceChildren(el('div',{},el('h2',{textContent:'Options'}),el('button',{type:'button',textContent:'Done',onclick:()=>sheet('')})),
+    pick('Size',[['S','S'],['M','M'],['L','L']],opt.size,v=>{opt.size=v;if(bare)settle()}),...(bare?[pick('Stay on top',yes,opt.top,v=>{opt.top=v;save();return float()})]:[]),
+    pick('Tell me when one lands',yes,opt.notice,async v=>{if(!v){opt.notice=false;hint='Off.';return}const s=(await d.permissions.request(['notifications']).catch(()=>({}))).notifications;opt.notice=s==='granted';if(opt.notice)store.set('told',ashore.map(keyOf));
+      hint=opt.notice?'On, between noon and 10 PM Eastern, while this app is open.':'Claude isn’t allowed to send notices for this app. You can change that in the Claude menu, under Permissions.'}),
+    el('p',{className:'f',textContent:hint}),el('p',{className:'f',textContent:'Drag the stamp by its sky. Command-Q closes it, and bottles still come back.'}));
+  if(opt.notice)hint='On, between noon and 10 PM Eastern, while this app is open.';$('#bo').onclick=()=>{fill();sheet('set')};
+  const c=el('canvas',{width:256,height:256}),q=c.getContext('2d'),f=q.createLinearGradient(0,20,0,236);f.addColorStop(0,'#3fa9cf');f.addColorStop(.5,'#cdefe4');q.fillStyle=f;q.beginPath();q.roundRect(20,20,216,216,48);q.fill();q.clip();[['#3fb0b8',120],['#1b8c9b',150],['#0e7387',184]].forEach(([k,y],i)=>{if(i===2)bottle(q,128,142,2.1,-.6);q.fillStyle=k;q.beginPath();q.moveTo(0,256);for(let x=0;x<=256;x+=8)q.lineTo(x,y+8*Math.sin(x/26+i*2));q.lineTo(256,256);q.fill()});
+  d.app.dock.setIcon(c.toDataURL('image/png')).catch(console.error);reveal();notify();await start()}
+
+/* ---------- begin ---------- */
+span.value='30';const was=store.get('draft',null);if(was){note.value=was.text||'';if(was.span)span.value=was.span;pending=was.pending||null}
+{const p=store.get('draft-pic','');setPhoto(typeof p==='string'&&p.startsWith('data:image/')?p:'')}
+window.claude?.hot?.snapshot?.(()=>({text:note.value,span:span.value}));window.claude?.hot?.ready?.(d=>{if(d?.text&&!note.value){note.value=d.text;span.value=d.span}});
+new ResizeObserver(size).observe($('#stamp'));document.addEventListener('visibilitychange',()=>{refresh()});setInterval(refresh,20000);
+document.fonts?.load('40px "Yeseva One"').then(wake,()=>{});
+if(/[?&]test\b/.test(location.search))window.BP={paint,set clock(v){clock=v;frame()},someDay,east,store,get notes(){return notes},get ashore(){return ashore}};
+(async()=>{
+  let x=null;const late=setTimeout(()=>{if(!loaded){trouble='Can’t reach your notes yet. Still trying.';refresh()}},10000);
+  try{x=await window.claude?.use?.('db')}catch(e){console.error(e)}
+  if(!x){clearTimeout(late);trouble='Notes can’t be kept here. Open this page signed in to Claude.';say(trouble,true);return refresh()}
+  db=x;const mac=window.claude.pictures;
+  if(mac)pics=mac;else claude.use('assets').then(a=>{if(!a)return;const file=url=>{const raw=atob(url.split(',')[1]),b=new Uint8Array(raw.length);for(let i=0;i<raw.length;i++)b[i]=raw.charCodeAt(i);return new Blob([b],{type:'image/jpeg'})};
+    pics={put:async url=>(await a.upload(file(url))).id,get:async id=>'/_blob/'+encodeURIComponent(id),drop:id=>a.delete(id)};$('#addrow').hidden=!!photo},console.error);
+  $('#addrow').hidden=!!photo||!pics;
+  x.collection('bottles').onSnapshot(s=>{if(!s.metadata.fromCache)clearTimeout(late);got(s)},e=>{console.error(e);clearTimeout(late);db=null;trouble='Lost touch with your notes. Close this and open it again.';refresh()});
+})();
+(async()=>{let d=null;try{d=await window.claude?.use?.('desktop')}catch(e){}
+  if(d?.window)return widget(d);reveal();if(!d?.install)return;
+  const b=$('#inst'),offer=s=>{if(s==='opened'||s==='cancelled')return;const o=s==='installed'&&d.install.open;b.hidden=!(o||s==='available');b.textContent=o?'Open the app':'Install as app';b.onclick=()=>d.install[o?'open':'request']().then(offer,console.error)};offer(await d.install.state().catch(()=>''))})();
+}
+</script>
+</body>
+</html>

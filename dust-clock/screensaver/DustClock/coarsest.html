@@ -1,0 +1,281 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Dust Clock</title>
+<meta name="claude:search" content="A quiet clock to leave open full screen. Dust, as fine or coarse as you set it, drifts in a shaft of light, gathers into the time as each minute begins, wears thin as the minute passes, then blows away. The light follows the hour, from dawn to moonlight. Also an ambient clock, screensaver clock or particle clock.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<style>
+@font-face{font-family:Digits;src:url(data:font/woff2;base64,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) format('woff2')}
+:root{color-scheme:dark}
+html,body{height:100%;margin:0;background:#1d1822;overflow:hidden}
+canvas{position:fixed;inset:0;width:100%;height:100%;display:block}
+time{position:fixed;inset:0;display:grid;place-items:center;font:min(30vw,60vh)/1 Digits,Georgia,serif;color:#ffd9a0;opacity:0;pointer-events:none}
+.plain time{opacity:1}
+nav{position:fixed;inset:auto 0 max(20px,env(safe-area-inset-bottom));display:flex;flex-wrap:wrap;justify-content:center;gap:10px;padding:0 16px;transition:opacity .6s}
+button,label{box-sizing:border-box;font:16px/1 system-ui,sans-serif;color:#fff6e8;background:rgba(20,15,22,.72);border:1px solid rgba(255,240,215,.35);border-radius:99px;min-height:44px;padding:0 20px}
+button{cursor:pointer}
+label{display:flex;align-items:center;gap:10px}
+input{width:130px;height:42px;margin:0;accent-color:#ffd9a0;cursor:pointer}
+.plain label{display:none}
+button:hover{background:rgba(70,56,60,.9)}
+button:focus-visible,input:focus-visible{outline:2px solid #fff6e8;outline-offset:3px}
+.idle{cursor:none}
+.idle nav:not(:has(:focus-visible)){opacity:0;pointer-events:none}
+</style>
+</head>
+<body>
+<canvas id="c" aria-hidden="true"></canvas>
+<time id="t"></time>
+<nav><label for="grain">Fine <input id="grain" type="range" min="-10" max="20" step="1" value="0" aria-label="Dust, from fine to coarse"> Coarse</label><button id="full">Full screen</button><button id="h24">24-hour time</button></nav>
+
+<!-- Shared by both programs: how bright the light is at a point. Units are screen heights, y down. -->
+<script type="x-shader" id="common">
+precision highp float;
+uniform vec2 R;      // canvas size in pixels
+uniform float T;     // seconds into a 600 second loop, so every motion here repeats seamlessly
+uniform vec2 L;      // direction the light travels
+uniform float P;     // how strong it is
+uniform vec3 C;      // its color
+const float W = 6.2831853/600.;
+float beam(vec2 p){
+  vec2 c = p - vec2(R.x/R.y*.5, .5);
+  float q = dot(c, vec2(-L.y, L.x)), a = dot(c, L), e = .035 + .05*(a+1.);
+  // a window with one bar down the middle
+  float s = smoothstep(-.44-e, -.44+e, q)*(1.-smoothstep(-.03-e*.5, -.03+e*.5, q))
+          + smoothstep(.03-e*.5, .03+e*.5, q)*(1.-smoothstep(.44-e, .44+e, q));
+  return s*(.72 - .3*a);
+}
+</script>
+<script type="x-shader" id="roomV">
+attribute vec2 a; void main(){ gl_Position = vec4(a, 0., 1.); }
+</script>
+<script type="x-shader" id="roomF">
+uniform vec3 G;
+void main(){
+  vec2 p = vec2(gl_FragCoord.x, R.y - gl_FragCoord.y)/R.y;
+  float haze = .82 + .1*sin(p.x*3.1 + W*9.*T + sin(p.y*4. - W*7.*T)) + .08*sin(p.y*7. - p.x*4. + W*13.*T);
+  vec3 c = G*(1.12 - .55*p.y) + C*beam(p)*haze*P*.3;
+  // a little noise, so the dark gradients don't show as bands
+  float n = fract(52.9829189*fract(dot(gl_FragCoord.xy, vec2(.06711056, .00583715))));
+  gl_FragColor = vec4(c + (n - .5)/160., 1.);
+}
+</script>
+<script type="x-shader" id="dustV">
+attribute vec4 s;    // four random numbers per grain
+attribute vec3 to;   // its place in the time (x, y, brightness); brightness 0 means it stays loose
+uniform float K;     // seconds into this minute's cycle, 0 to 60 (the minute turns at 6)
+uniform float Q;     // seconds since the page woke, so a late arrival still gathers
+uniform float M;     // digit height in screen heights
+uniform vec2 B;      // the draft that carries it off
+uniform float Z;     // pixel size of a grain
+uniform float S;     // how coarse the dust is, 1 as usual
+varying vec4 v;
+float ease(float x){ x = clamp(x, 0., 1.); return x*x*(3. - 2.*x); }
+void main(){
+  float A = R.x/R.y;
+  // loose dust: slow drift across, with a wander on top
+  vec2 f = vec2(fract(s.x + (floor(s.z*5.) - 2.)*T/600.), fract(s.y + floor(1. + s.w*2.)*T/600.));
+  f = (f*1.12 - .06)*vec2(A, 1.);
+  f += .035*vec2(sin(W*floor(5. + s.y*14.)*T + s.z*40.), sin(W*floor(4. + s.x*15.)*T + s.w*40.));
+  // most grains hold until near the end of the minute; some let go early, so the time wears thin
+  float go = s.w < .16 ? 12. + s.w/.16*40. : 51.5 + s.z*4.;
+  float in_ = ease((min(K, Q) - s.z*2.2)/3.6), out_ = ease((K - go)/4.);
+  float h = to.z > 0. ? in_*(1. - out_) : 0., move = 4.*h*(1. - h);
+  vec2 g = to.xy + .0035*M*vec2(sin(W*floor(30. + s.x*60.)*T + s.y*30.), cos(W*floor(30. + s.y*60.)*T + s.x*30.));
+  vec2 p = mix(f, g, h);
+  float a = s.x*6.283 + p.y*5.;
+  p += move*(out_ > 0. ? B*(.10 + .22*s.x) : vec2(0.)) + move*.05*vec2(cos(a + p.x*4.), sin(a*1.3 - p.x*6.));
+  // a few loose grains sit close to the eye: large, soft and faint
+  float near = to.z > 0. ? 0. : smoothstep(.985, 1., s.w);
+  float loose = (.1 + beam(p)*P*1.15)*(.35 + .65*s.z)*(.7 + .3*sin(W*floor(40. + s.x*90.)*T + s.y*50.));
+  float big = fract(s.x*37. + s.y*17.), size = Z*(S*(.75 + .9*big*big) + near*9.);
+  gl_PointSize = max(size, 1.2);
+  gl_Position = vec4(p.x/A*2. - 1., 1. - p.y*2., 0., 1.);
+  v = vec4(mix(C, vec3(1., .97, .92), h*.22)*mix(loose, to.z, h)*mix(pow(min(S, 1.), -.5), .16, near), near);
+}
+</script>
+<script type="x-shader" id="dustF">
+varying vec4 v;
+void main(){
+  float d = length(gl_PointCoord - .5)*2.;
+  gl_FragColor = vec4(v.rgb*(1. - smoothstep(mix(.35, .75, v.a), 1., d)), 1.);
+}
+</script>
+
+<script>
+{
+// The screensaver copies set this (see build.py): a fixed grain, no buttons, nothing saved.
+const SAVER = {grain: 20, hours24: null}; // hours24: true for 24-hour time, false for 12-hour, null to follow the Mac
+const $ = i => document.getElementById(i), cv = $('c'), N = 60000, LEAD = 6;
+const still = matchMedia('(prefers-reduced-motion: reduce)');
+
+// ---- the time ----
+let h24 = !/^h1[12]$/.test(new Intl.DateTimeFormat([], {hour: 'numeric'}).resolvedOptions().hourCycle);
+if (SAVER) h24 = SAVER.hours24 ?? h24; else try { const s = localStorage.getItem('dust-clock-24'); if (s) h24 = s === 'yes'; } catch (e) {}
+const read = ms => { const d = new Date(ms), h = d.getHours();
+  return [h24 ? String(h).padStart(2, '0') : String(h % 12 || 12), String(d.getMinutes()).padStart(2, '0')]; };
+
+// ---- the grain: 0 is the usual dust, -10 the finest, 20 the coarsest. Bigger grains means fewer of them. ----
+let grain = SAVER ? SAVER.grain : 0;
+if (!SAVER) try { grain = Math.max(-10, Math.min(20, +localStorage.getItem('dust-clock-grain') || 0)); } catch (e) {}
+const scale = () => 2**(grain/10), count = () => Math.min(N, Math.round(26000/scale()**1.6));
+
+// ---- the light: hour, wall color, light color. Between rows it blends. ----
+const SKY = [[0,'#141b27','#a9c0dd'],[4.5,'#171a28','#a6b4dc'],[6.5,'#33202f','#f79c8c'],[8.5,'#3a2826','#ffc88a'],[12,'#3e2f25','#ffe6b4'],
+  [16,'#442b20','#ffc274'],[18,'#3a1f28','#ff9364'],[19.5,'#271b31','#cda0cf'],[21.5,'#171b29','#a9b8dc'],[24,'#141b27','#a9c0dd']];
+const rgb = c => [1, 3, 5].map(i => parseInt(c.substr(i, 2), 16)/255);
+function light(ms) {
+  const d = new Date(ms), h = d.getHours() + d.getMinutes()/60;
+  const i = SKY.findIndex(r => r[0] > h), a = SKY[i - 1], b = SKY[i], f = (h - a[0])/(b[0] - a[0]);
+  const mix = j => rgb(a[j]).map((x, k) => x + (rgb(b[j])[k] - x)*f);
+  // sun from 6 to 18, moon from 18 to 6, each crossing left to right and faint at the change
+  const day = h >= 6 && h < 18, u = ((h + 18) % 12)/12, r = Math.PI*(.2 + .6*u);
+  return {wall: mix(1), color: mix(2), dir: [Math.cos(r), Math.sin(r)], power: (day ? 1 : .7)*(.3 + .7*Math.sin(Math.PI*u))};
+}
+
+// ---- the dust ----
+let gl, room, dust, seeds, spots, bufTo, W, H, key = -1, sky, wind, digit, born = 0, last = 0, timer = 0, raf = 0;
+const asleep = () => document.hidden && !SAVER; // a screensaver's page can be reported as hidden while it shows
+const pen = document.createElement('canvas').getContext('2d', {willReadFrequently: true});
+
+function build(vs, fs) {
+  const p = gl.createProgram();
+  for (const [type, id] of [[gl.VERTEX_SHADER, vs], [gl.FRAGMENT_SHADER, fs]]) {
+    const s = gl.createShader(type);
+    gl.shaderSource(s, $('common').textContent + $(id).textContent); gl.compileShader(s); gl.attachShader(p, s);
+  }
+  gl.linkProgram(p);
+  if (!gl.getProgramParameter(p, gl.LINK_STATUS)) throw Error(gl.getProgramInfoLog(p));
+  const u = {};
+  for (let i = gl.getProgramParameter(p, gl.ACTIVE_UNIFORMS); i--;) { const n = gl.getActiveUniform(p, i).name; u[n] = gl.getUniformLocation(p, n); }
+  return {p, u};
+}
+function buffer(data, use) { const b = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, b); gl.bufferData(gl.ARRAY_BUFFER, data, use); return b; }
+
+function setup() {
+  room = build('roomV', 'roomF'); dust = build('dustV', 'dustF');
+  room.b = buffer(new Float32Array([-1, -1, 1, -1, -1, 1, 1, 1]), gl.STATIC_DRAW);
+  seeds = seeds || Float32Array.from({length: N*4}, Math.random);
+  spots = new Float32Array(N*3);
+  dust.b = buffer(seeds, gl.STATIC_DRAW); bufTo = buffer(spots, gl.DYNAMIC_DRAW);
+  room.a = gl.getAttribLocation(room.p, 'a'); dust.s = gl.getAttribLocation(dust.p, 's'); dust.to = gl.getAttribLocation(dust.p, 'to');
+  key = -1; size();
+}
+function size() {
+  const w = innerWidth, h = innerHeight, d = Math.min(devicePixelRatio || 1, 2, Math.sqrt(3.7e6/(w*h || 1)));
+  W = cv.width = Math.max(1, Math.round(w*d)); H = cv.height = Math.max(1, Math.round(h*d)); key = -1;
+}
+
+// Draw the time once, small and unseen, then give each grain a spot inside the strokes.
+function gather(ms, loop) {
+  const [h, m] = read(ms), tall = W/H < .8, lines = tall ? [h, m] : [h + ':' + m], w = 900, ht = Math.round(w*H/W), c = pen.canvas;
+  c.width = w; c.height = ht;
+  const font = px => pen.font = px + 'px Digits, Georgia, serif';
+  font(100);
+  const wide = Math.max(...lines.map(l => pen.measureText(tall ? '00' : l).width));
+  const px = Math.min(w*(tall ? .84 : .8)/wide*100, ht*(tall ? .46 : .72));
+  font(px); pen.textAlign = 'center'; pen.fillStyle = '#fff';
+  // Some numerals stand tall and some hang low; one fixed line keeps the time from bobbing between minutes.
+  const b = pen.measureText('0'), base = ht/2 + (b.actualBoundingBoxAscent - b.actualBoundingBoxDescent)/2;
+  lines.forEach((l, i) => pen.fillText(l, w/2, base + (tall ? (i - .5)*px*.98 : 0)));
+  digit = px*.7/ht;
+  const img = pen.getImageData(0, 0, w, ht).data, on = (x, y) => img[((y|0)*w + (x|0))*4 + 3] || 0, inside = [];
+  for (let y = 0; y < ht; y++) for (let x = 0; x < w; x++) if (on(x, y) > 127) inside.push(y*w + x);
+  // Edges that face the light are brighter, so the numerals look like something solid.
+  const [lx, ly] = sky.dir, step = px*.022, put = [];
+  for (let i = Math.floor(count()*.72); i-- && inside.length;) {
+    const at = inside[Math.random()*inside.length|0], x = at % w + Math.random(), y = (at/w|0) + Math.random();
+    let open = 0; for (let k = 1; k < 4; k++) open += on(x - lx*step*k, y - ly*step*k) < 128 ? 1/k : 0;
+    put.push([x/ht, y/ht, .5 + .45*Math.min(open, 1.6) + Math.random()*.2]);
+  }
+  // Pair grains with spots roughly left to right, so dust gathers from nearby instead of crossing the room.
+  const rank = i => { const v = seeds[i*4] + (Math.floor(seeds[i*4 + 2]*5) - 2)*loop/600; return v - Math.floor(v) + Math.random()*.35; };
+  const grains = Array.from({length: put.length}, (_, i) => [rank(i), i]).sort((a, b) => a[0] - b[0]);
+  put.sort((a, b) => a[0] - b[0]);
+  spots.fill(0); grains.forEach((g, i) => spots.set(put[i], g[1]*3));
+  gl.bindBuffer(gl.ARRAY_BUFFER, bufTo); gl.bufferData(gl.ARRAY_BUFFER, spots, gl.DYNAMIC_DRAW);
+}
+
+function frame() {
+  raf = 0; clearTimeout(timer);
+  const ms = Date.now(), hold = still.matches;
+  // Asleep, hidden or set to another time: gather afresh instead of appearing out of nowhere.
+  if (Math.abs(ms - last) > 2000) born = ms;
+  const s = ms/1000 + (hold ? 0 : LEAD), k = Math.floor(s/60), K = hold ? 9 : s - k*60, minute = k*60000;
+  // Thirty frames a second is plenty while the dust is only drifting.
+  if (!hold && k === key && K > 6.5 && K < 51 && ms - born > 7000 && ms - last < 30) return next();
+  last = ms;
+  const loop = hold ? 0 : ms/1000 % 600;
+  if (k !== key) {
+    key = k; sky = light(minute); gather(minute, loop);
+    const a = Math.random()*6.283; wind = new Date(minute).getMinutes() === 59 ? [0, 1.6] : [Math.cos(a), Math.sin(a)*.6 - .25];
+    $('t').textContent = read(minute).join(':'); $('t').dateTime = read(minute).join(':');
+  }
+  gl.viewport(0, 0, W, H);
+  for (const q of [room, dust]) {
+    const u = q.u; gl.useProgram(q.p);
+    gl.uniform2f(u.R, W, H); gl.uniform1f(u.T, loop); gl.uniform2fv(u.L, sky.dir); gl.uniform1f(u.P, sky.power); gl.uniform3fv(u.C, sky.color);
+    gl.bindBuffer(gl.ARRAY_BUFFER, q.b);
+    if (q === room) {
+      gl.uniform3fv(u.G, sky.wall); gl.disable(gl.BLEND);
+      gl.enableVertexAttribArray(q.a); gl.vertexAttribPointer(q.a, 2, gl.FLOAT, false, 0, 0); gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4); gl.disableVertexAttribArray(q.a);
+    } else {
+      gl.uniform1f(u.K, K); gl.uniform1f(u.Q, hold ? 60 : (ms - born)/1000); gl.uniform1f(u.M, digit); gl.uniform2fv(u.B, wind); gl.uniform1f(u.S, scale()); gl.uniform1f(u.Z, Math.max(1.6, digit*H/105));
+      gl.enable(gl.BLEND); gl.blendFunc(gl.ONE, gl.ONE);
+      gl.enableVertexAttribArray(q.s); gl.vertexAttribPointer(q.s, 4, gl.FLOAT, false, 0, 0);
+      gl.bindBuffer(gl.ARRAY_BUFFER, bufTo); gl.enableVertexAttribArray(q.to); gl.vertexAttribPointer(q.to, 3, gl.FLOAT, false, 0, 0);
+      gl.drawArrays(gl.POINTS, 0, count()); gl.disableVertexAttribArray(q.s); gl.disableVertexAttribArray(q.to);
+    }
+  }
+  next();
+}
+function next() {
+  clearTimeout(timer);
+  if (asleep() || raf || (gl && gl.isContextLost())) return;
+  // With reduced motion the time simply changes, once a minute.
+  if (still.matches) timer = setTimeout(() => raf = requestAnimationFrame(frame), 60020 - Date.now() % 60000);
+  else soon();
+}
+function soon() {
+  raf = requestAnimationFrame(frame);
+  if (SAVER) timer = setTimeout(() => { cancelAnimationFrame(raf); frame(); }, 120); // it may get no frames of its own
+}
+function redraw() { key = -1; cancelAnimationFrame(raf); clearTimeout(timer); raf = 0; if (!asleep()) soon(); }
+
+function plain() { // no WebGL: ordinary numerals
+  document.body.classList.add('plain'); $('t').textContent = read(Date.now()).join(':');
+  setTimeout(plain, 60020 - Date.now() % 60000);
+}
+const start = () => {
+  try {
+    gl = cv.getContext('webgl', {alpha: false, antialias: false, powerPreference: 'low-power'});
+    if (!gl) throw Error('no webgl');
+    setup();
+  } catch (e) { gl = null; console.warn(e); return plain(); }
+  cv.addEventListener('webglcontextlost', e => { e.preventDefault(); cancelAnimationFrame(raf); clearTimeout(timer); raf = 0; });
+  cv.addEventListener('webglcontextrestored', () => { setup(); redraw(); });
+  addEventListener('resize', () => { size(); redraw(); });
+  document.addEventListener('visibilitychange', redraw);
+  still.addEventListener('change', redraw);
+  redraw();
+};
+document.fonts.load('100px Digits', '0123456789:').then(start, start);
+
+// ---- buttons, which fade out when the mouse rests ----
+const label = () => $('h24').textContent = h24 ? '12-hour time' : '24-hour time';
+label();
+$('h24').onclick = () => { h24 = !h24; label(); try { localStorage.setItem('dust-clock-24', h24 ? 'yes' : 'no'); } catch (e) {} if (gl) { born = Date.now(); redraw(); } else $('t').textContent = read(Date.now()).join(':'); };
+$('grain').value = grain;
+$('grain').oninput = e => { grain = +e.target.value; try { localStorage.setItem('dust-clock-grain', grain); } catch (e) {} if (gl) redraw(); };
+const root = document.documentElement, ask = root.requestFullscreen || root.webkitRequestFullscreen, isFull = () => document.fullscreenElement || document.webkitFullscreenElement;
+if (!ask || !(document.fullscreenEnabled || document.webkitFullscreenEnabled)) $('full').hidden = true;
+$('full').onclick = () => { $('full').blur(); if (isFull()) (document.exitFullscreen || document.webkitExitFullscreen).call(document); else Promise.resolve(ask.call(root)).catch(() => $('full').hidden = true); };
+for (const e of ['fullscreenchange', 'webkitfullscreenchange']) document.addEventListener(e, () => $('full').textContent = isFull() ? 'Leave full screen' : 'Full screen');
+let rest; const wake = () => { document.body.classList.remove('idle'); clearTimeout(rest); rest = setTimeout(() => document.body.classList.add('idle'), 3500); };
+if (SAVER) { document.querySelector('nav').remove(); document.body.classList.add('idle'); }
+else { for (const e of ['pointermove', 'pointerdown', 'keydown']) addEventListener(e, wake); wake(); }
+}
+</script>
+</body>
+</html>

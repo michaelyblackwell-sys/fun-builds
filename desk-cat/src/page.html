@@ -1,0 +1,110 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Desk Cat</title>
+<meta name="claude:search" content="Desk Cat: a randomly made cartoon cat that walks along the bottom of the screen. Make a new random cat, name and save the ones you like, copy a cat's code, switch between a cartoon and a watercolor art style, and switch on Raised by Hand to teach it words and habits. Installed as a Mac app it walks over other windows while clicks pass through, with a menu bar item. A desktop pet, screen pet or virtual cat, on a mustard yellow page.">
+<script type="application/json" id="claude-artifacts-manifest">{"permissions":["overlay","menu-bar","full-access"]}</script>
+<style>
+@import url('https://fonts.googleapis.com/css2?family=Nunito:wght@500;700;900&display=swap');
+:root{color-scheme:light dark;--bg:light-dark(#f4b93a,#2b1b30);--ink:light-dark(#2b1b30,#fbeed2);--card:light-dark(#fffdf8,#3b2842);--line:light-dark(#2b1b3026,#fbeed22b);--field:light-dark(#fff,#2b1b30);--go:light-dark(#b8324a,#f4b93a);--on:light-dark(#fff,#2b1b30);--soft:light-dark(#fbe7b6,#4d3656)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}[hidden]{display:none!important}
+body{margin:0;background:var(--bg);color:var(--ink);font:500 16px/1.5 Nunito,ui-rounded,system-ui,sans-serif;min-height:100vh;overflow-x:clip}
+main{max-width:1100px;margin:auto;padding:28px 20px 210px}
+h1{font-size:clamp(40px,7vw,60px);line-height:1;font-weight:900;margin:0 0 8px}h2{font-size:20px;line-height:1.2;font-weight:900;margin:0 0 6px}p{margin:0 0 12px}
+header p{max-width:52ch;margin-bottom:20px;font-size:17px}
+#panel{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px;align-items:start}.col{display:grid;gap:16px}
+header{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:16px;align-items:end}#litter{width:100%;height:170px;display:block}
+section{background:var(--card);border-radius:22px;padding:18px}
+#face{display:block;width:100%;height:250px;background:var(--soft);border-radius:16px;margin-bottom:14px}
+button,input,select{font:700 15px/1.2 inherit;font-family:inherit;color:inherit;min-height:44px;border-radius:14px;border:2px solid var(--line);background:var(--field);padding:8px 14px}
+input,select{font-weight:500;font-size:16px;width:100%;padding:8px 12px}
+button{cursor:pointer;touch-action:manipulation}button:hover{border-color:currentColor}button.go{background:var(--go);color:var(--on);border-color:transparent}button.small{min-height:36px;padding:4px 10px;font-size:14px}button.on{background:var(--ink);color:var(--card);border-color:transparent}
+:focus-visible{outline:3px solid var(--go);outline-offset:2px}
+.row{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-bottom:12px}.row>input,.row>select{flex:1 1 130px;width:auto}label{display:block;font-weight:700;font-size:14px;margin-bottom:4px}
+#desc{font-size:17px;font-weight:700;margin-bottom:4px}#code{font-family:ui-monospace,Menlo,monospace;font-size:14px;user-select:all;-webkit-user-select:all;margin-bottom:12px}
+.note{font-size:14px;margin:0 0 10px}#wsee b{display:block;margin-bottom:6px}#wlook{display:block;margin:0 0 8px}.say{min-height:21px;font-weight:700;font-size:14px;margin:0}
+ul{list-style:none;margin:0;padding:0}li{display:flex;gap:8px;align-items:center;border-top:2px solid var(--line);padding:8px 0}li>span{flex:1}li small{display:block;font-size:13px}li canvas{width:58px;height:50px;flex:none}
+.switch{display:flex;align-items:center;gap:12px;width:100%;text-align:left;justify-content:space-between;margin-bottom:10px}.switch i{flex:none;width:46px;height:26px;border-radius:13px;background:var(--line);position:relative}.switch i::after{content:"";position:absolute;left:3px;top:3px;width:20px;height:20px;border-radius:50%;background:var(--ink)}.switch[aria-checked=true] i{background:var(--go)}.switch[aria-checked=true] i::after{left:23px;background:var(--on)}
+#heard{background:var(--soft);border-radius:14px;padding:10px 12px;margin-bottom:12px}#heard .row{margin:8px 0 0}
+#install ol{margin:0;padding-left:22px}#install li{display:list-item;border:0;padding:3px 0}
+#stage{position:fixed;inset:0;pointer-events:none;overflow:hidden;z-index:5}#stage canvas{position:absolute;left:0;top:0;will-change:transform}
+#bubble{position:absolute;left:0;top:0;background:#fffdf8;color:#2b1b30;border:2px solid #2b1b30;border-radius:14px;padding:2px 10px;font-weight:700;font-size:15px;white-space:nowrap;max-width:240px;overflow:hidden;text-overflow:ellipsis}
+#close,#ask{display:none}
+@media(max-width:760px){#panel,header{grid-template-columns:minmax(0,1fr)}#litter{height:130px}.col{display:contents}#s-raise{order:1}#s-saved{order:2}#s-set{order:3}#install{order:4}}
+#marks{position:fixed;inset:0;z-index:8;background:#2b1b3038;overflow:hidden;cursor:crosshair}
+#mbar{position:absolute;left:50%;top:14%;transform:translateX(-50%);width:min(430px,calc(100vw - 32px));background:var(--card);border:2px solid var(--ink);border-radius:22px;padding:16px 18px 4px;font-size:15px;cursor:default}#mbar p{margin-bottom:10px}
+.perch{position:absolute;touch-action:none;cursor:grab;border:2px dashed #2b1b30;border-top:0;border-radius:0 0 12px 12px;background:#f4b93a40;box-shadow:0 0 0 2px #fffdf8c0}.perch.found{background:#4aa3e040}
+.perch::before{content:"";position:absolute;left:-6px;right:-6px;top:-4px;height:12px;border-radius:6px;background:#f4b93a;border:2px solid #2b1b30}.perch.found::before{background:#6cc0f0}
+.perch i{position:absolute;right:-14px;top:-12px;width:28px;height:28px;cursor:ew-resize;touch-action:none}.perch i::after{content:"";position:absolute;inset:7px;border-radius:50%;background:#fffdf8;border:2px solid #2b1b30}
+.perch button{position:absolute;left:50%;bottom:4px;transform:translateX(-50%);min-height:26px;padding:2px 8px;font-size:13px;background:#fffdf8;color:#2b1b30;border-color:#2b1b30;border-radius:10px}
+/* the installed app */
+.wait,.wait body{background:transparent!important}.wait main,.wait #stage{visibility:hidden}
+.app,.app body{background:transparent!important;overflow:hidden}.app header,.app #install{display:none}
+.app main{position:fixed;right:12px;top:12px;width:372px;max-width:calc(100vw - 24px);max-height:calc(100vh - 24px);padding:12px;margin:0;overflow-y:auto;background:var(--bg);border-radius:26px;border:2px solid var(--ink);display:none;z-index:9}
+.app.open main{display:block}.app #panel{grid-template-columns:minmax(0,1fr);gap:10px}.app section{padding:14px;border-radius:18px}.app #face{height:170px}.app .col{display:contents}.app #s-raise{order:1}.app #s-saved{order:2}.app #s-set{order:3}
+.app #close{display:block;position:sticky;top:0;margin:0 0 10px auto;z-index:2}
+.ask body{background:var(--bg);overflow:auto}.ask main{display:none}.ask #ask{display:block;max-width:440px;margin:0 auto;padding:36px 24px;text-align:center}#ask canvas{width:220px;height:170px}
+#ask{overflow-wrap:break-word}@media(max-height:440px){.ask #ask{display:flex;flex-direction:column;padding:8px;gap:6px}#ask canvas{display:none}#ask button{order:-1;position:sticky;top:8px;flex:none}#ask h2{font-size:16px;margin:0}#ask p{font-size:14px;margin:0}} /* its button stays in reach however small the window is */
+</style>
+<script>try{if(localStorage.getItem('desk-cat-out'))document.documentElement.className='wait'}catch(e){}</script>
+</head>
+<body>
+<div id="ask"><canvas></canvas><h2></h2><p></p><button class="go"></button></div>
+<main>
+  <button id="close" class="small">Close</button>
+  <header><div><h1>Desk Cat</h1><p>Every cat here is made at random, in cartoon or watercolor. Keep the ones you like, or raise one by hand. Installed on your Mac, it walks over whatever you have open, and your clicks go straight through it.</p></div><canvas id="litter" aria-hidden="true"></canvas></header>
+  <div id="panel">
+    <div class="col">
+    <section id="s-cat">
+      <canvas id="face" role="img"></canvas>
+      <p id="desc"></p><p id="code"></p>
+      <div class="row" id="arts" role="group" aria-label="Art style"></div>
+      <div class="row"><input id="name" aria-label="Cat's name" maxlength="24" autocomplete="off"><button id="save" class="go"></button></div>
+      <div class="row"><button id="new">New random cat</button><button id="back">Last cat</button></div>
+      <div class="row"><button id="copy">Copy code</button><button id="house">Send to The House</button></div>
+      <label for="paste">Bring in a cat by its code</label>
+      <div class="row"><input id="paste" autocomplete="off" spellcheck="false" placeholder="CAT-1B2M-25M8-5H04-P5"><button id="bring">Bring in</button></div>
+      <p class="say" id="msg" role="status"></p>
+    </section>
+    <section id="s-set"><h2>On the screen</h2>
+      <div class="row" id="sizes" role="group" aria-label="Size"></div>
+      <h2>Energy</h2><div class="row" id="energy" role="group" aria-label="Energy"></div><p class="note" id="ehint" hidden></p>
+      <button class="switch" id="stay" role="switch"><span>Stay in one place</span><i></i></button>
+      <button class="switch" id="box" role="switch"><span>Do the box trick by itself</span><i></i></button>
+      <button class="switch" id="hide" role="switch"><span>Hide the cat</span><i></i></button>
+      <div id="winrow" hidden><button id="mark" class="go">Mark perches on your folders</button><p class="note" id="pnote" style="margin-top:8px"></p>
+        <button class="switch" id="wins" role="switch"><span>Find folders and windows by itself</span><i></i></button><p class="note" id="wnote"><span id="wsee" role="status" hidden><b id="wsee1"></b><b id="wsee2"></b></span><button id="wlook" class="small" type="button" hidden>Look again</button>This needs full access to your Mac, and macOS may ask to let Claude control Finder. Desk Cat reads where your desktop icons and windows are, not what they're called or what's in them. Full access itself would allow much more than that.</p></div>
+      <button id="screen" hidden>Move to the next screen</button>
+      <p class="note" id="quit" hidden>To quit, press Command Q while this is open.</p>
+    </section>
+    </div><div class="col">
+    <section id="s-raise">
+      <button class="switch" id="raised" role="switch"><span><b>Raised by Hand</b></span><i></i></button>
+      <p class="note" id="rnote"></p>
+      <div id="teach">
+        <form class="row" id="sayf"><input id="word" aria-label="A word to say to the cat" maxlength="24" autocomplete="off" placeholder="Say a word"><button class="go">Say it</button></form>
+        <div id="heard" hidden><span id="htext" role="status"></span><div class="row"><button id="treat" class="small go">Treat</button><button id="no" class="small">Not that</button></div>
+          <div class="row"><select id="mean" aria-label="What the word means"></select><button id="show" class="small">Show it this</button></div></div>
+        <ul id="words"></ul>
+        <h2 style="margin-top:14px">Habits</h2>
+        <form id="habf"><div class="row"><select id="when" aria-label="When"></select><input id="at" type="time" value="22:00" aria-label="Time" hidden></div><div class="row"><select id="then" aria-label="What it does"></select><button>Teach</button></div></form>
+        <ul id="habits"></ul>
+      </div>
+    </section>
+    <section id="s-saved"><h2>Saved cats</h2><p class="note" id="none">None yet.</p><ul id="saved"></ul></section>
+    <section id="install"><h2>Put it on your Mac</h2>
+      <button id="inst" class="go" hidden>Install as app</button>
+      <ol><li>Open this page in the Claude app for Mac.</li><li>Open the menu on the page's title and choose <b>Install as app</b>.</li><li>In the new window press <b>Let the cat out</b>, and allow both things Claude asks.</li><li>A small cat face in the menu bar opens this panel, hides the cat and says words.</li><li>To let it hop on your folders, choose <b>Mark perches</b> from that menu and click each folder once.</li></ol></section>
+    </div>
+  </div>
+</main>
+<div id="marks" hidden><div id="mbar"><p><b>Click each folder once to put a perch on it.</b> The cat stands on the thick bar. Drag a perch to move it, and pull its right end to make it as wide as a widget. To clear other windows out of the way first, press Option Command H.</p><p id="mfound" hidden>Blue ones were found by themselves. If they sit a little off, drag one and the rest follow.</p><div class="row"><button id="mdone" class="go">Done</button><button id="mclear">Remove all</button></div></div><div id="mlist"></div></div>
+<div id="stage" aria-hidden="true"><canvas></canvas><div id="bubble" hidden></div></div>
+<script>/*CAT*/</script>
+<script>/*WATER*/</script>
+<script>/*APP*/</script>
+</body>
+</html>

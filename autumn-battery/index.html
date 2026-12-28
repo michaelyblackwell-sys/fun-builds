@@ -1,0 +1,409 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Autumn Battery</title>
+<meta name="claude:search" content="A small tree that shows a Mac's battery: full of leaves when charged, dropping them as it drains, bare at 5%, and in blossom while plugged in. It is drawn in pixel art, and can switch to watercolor or a plain illustrated look. In a browser it is a preview with a battery slider and a plug switch. Installed as an app from the Claude desktop app it is a see-through desktop widget that follows the real battery.">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Alegreya:wght@500;700&family=Alegreya+Sans:wght@400;500;700&display=swap">
+<script type="application/json" id="claude-artifacts-manifest">{"permissions":["overlay","full-access"]}</script>
+<style>
+:root{--night:#16333a;--deep:#0f272d;--ink:#fbf1dc;--soft:#c5d3c9;--gold:#f0b440;--rust:#c9502a}
+*{box-sizing:border-box;min-width:0}
+[hidden]{display:none!important}
+html{background:var(--night)}
+body{margin:0;background:var(--night);color:var(--ink);font:17px/1.5 "Alegreya Sans",ui-sans-serif,system-ui,sans-serif;overflow-x:clip}
+body.wait{visibility:hidden}
+h1,h2{font-family:Alegreya,Georgia,serif;line-height:1.05;margin:0;font-weight:700}
+h1{font-size:clamp(34px,5vw,50px)}h2{font-size:clamp(26px,3.4vw,34px)}
+p{margin:0;max-width:62ch}
+canvas{display:block}
+
+/* preview */
+#scene{position:relative;min-height:min(820px,100svh);display:grid;grid-template-rows:auto 1fr auto;overflow:hidden;
+  background:linear-gradient(#23505a 0,#5b8077 38%,#d9a765 66%,#e7bb74 72%)}
+#hills{position:absolute;inset:auto 0 0;width:100%;height:46%}
+#scene>*:not(#hills){position:relative}
+#scene header{padding:26px 24px 0;text-align:center}
+#scene header p{margin:8px auto 0;font-size:18px}
+#big{width:min(440px,92vw,54svh);aspect-ratio:240/290;margin:auto auto 0}
+#big canvas{width:100%;height:100%}
+.bar{width:min(620px,calc(100% - 32px));margin:14px auto 28px;padding:14px 18px;border-radius:18px;background:var(--deep);display:grid;grid-template-columns:1fr auto;gap:6px 18px;align-items:center}
+.bar label{display:grid;gap:2px;font-weight:500}
+.bar output{font-weight:700;color:var(--gold)}
+input[type=range]{appearance:none;-webkit-appearance:none;width:100%;height:44px;margin:0;background:none;cursor:pointer}
+input[type=range]::-webkit-slider-runnable-track{height:8px;border-radius:4px;background:linear-gradient(90deg,#7e4326,#c9502a 30%,#f0b440 62%,#7ba23f)}
+input[type=range]::-moz-range-track{height:8px;border-radius:4px;background:linear-gradient(90deg,#7e4326,#c9502a 30%,#f0b440 62%,#7ba23f)}
+input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:26px;height:26px;margin-top:-9px;border-radius:50%;background:var(--ink);border:0}
+input[type=range]::-moz-range-thumb{width:26px;height:26px;border-radius:50%;background:var(--ink);border:0}
+button{font:700 16px/1.2 "Alegreya Sans",ui-sans-serif,system-ui,sans-serif;color:var(--deep);background:var(--gold);border:0;border-radius:22px;min-height:44px;padding:10px 18px;cursor:pointer}
+button[aria-pressed=true]{background:#f3b6c8}
+button:focus-visible,input:focus-visible{outline:3px solid #fff;outline-offset:3px}
+#looks{grid-column:1/-1;display:flex;flex-wrap:wrap;gap:8px}
+#looks button{background:#2b4a50;color:var(--ink)}
+#looks button[aria-pressed=true]{background:var(--gold);color:var(--deep)}
+#follow{grid-column:1/-1;background:none;color:var(--ink);text-decoration:underline;text-underline-offset:4px;font-weight:500;padding:4px;justify-self:start}
+section{padding:56px 24px;max-width:1160px;margin:auto}
+#row{display:grid;grid-template-columns:repeat(6,1fr);gap:12px;margin-top:24px}
+#row figure{margin:0}#row canvas{width:100%;height:auto;aspect-ratio:240/290}
+#row figcaption{text-align:center;color:var(--soft);font-size:16px}
+#setup{background:var(--rust);color:#fff}
+#setup section{display:grid;grid-template-columns:1fr 1.4fr;gap:24px 56px}
+#setup button{background:#fff;color:#7c2a10;margin-top:18px}
+ol{margin:0;padding-left:1.3em;display:grid;gap:12px;max-width:60ch}
+#setup b{font-weight:700}
+.note{grid-column:2;font-size:16px}
+@media(max-width:760px){#row{grid-template-columns:repeat(3,1fr)}#setup section{grid-template-columns:1fr}.note{grid-column:1}section{padding:44px 20px}}
+
+/* the widget itself */
+#w{display:none}
+.widget #w{display:block;position:fixed;inset:0;overflow:hidden;font-family:ui-rounded,"SF Pro Rounded",system-ui,sans-serif;font-size:13px;user-select:none;-webkit-user-select:none}
+.widget #page{display:none}
+.widget,.widget body{background:transparent;overflow:hidden}
+.sky #w{background:linear-gradient(#23505a,#5b8077 50%,#e0b06b);border-radius:22px}
+.framed #w{border-radius:0}
+#w canvas{position:absolute;inset:0;margin:auto;height:100%;max-width:100%;aspect-ratio:240/290}
+#grab{position:absolute;inset:0 0 22%;-webkit-app-region:drag;app-region:drag}
+#soil{position:absolute;left:12%;right:12%;bottom:0;height:22%;min-height:0;background:none;border-radius:30px;padding:0;-webkit-app-region:no-drag;app-region:no-drag}
+#soil:focus-visible{outline-color:#fff;outline-offset:-4px}
+#panel{position:absolute;inset:6px;background:#0f272d;color:#fbf1dc;border-radius:16px;padding:10px 12px;overflow:auto;-webkit-app-region:no-drag;app-region:no-drag;line-height:1.35}
+#panel div{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:6px;min-height:30px}
+#panel button,#ask button{font:600 12px/1.2 ui-rounded,system-ui,sans-serif;min-height:26px;padding:4px 10px;border-radius:13px}
+#panel button{background:#2b4a50;color:#fbf1dc}
+#panel button[aria-pressed=true]{background:#f0b440;color:#0f272d}
+#panel p{font-size:12px;color:#c5d3c9;margin:4px 0}
+#ask{position:absolute;left:8px;right:8px;top:36%;background:#0f272d;color:#fbf1dc;border-radius:14px;padding:12px;text-align:center;-webkit-app-region:no-drag;app-region:no-drag}
+#ask p{margin:0 0 8px;line-height:1.35}
+#ask button{background:#f0b440;color:#0f272d;min-height:30px}
+</style>
+</head>
+<body>
+<script>try{if(localStorage.getItem('ab-widget'))document.body.className='wait'}catch(e){}</script>
+<div id="page">
+  <div id="scene">
+    <svg id="hills" viewBox="0 0 1200 398" preserveAspectRatio="none" aria-hidden="true">
+      <path fill="#a9805a" d="M0 130Q150 40 330 110T700 80T1200 120V400H0Z"/>
+      <path fill="#5f6f5b" d="M0 200Q220 110 480 190T900 160T1200 210V400H0Z"/>
+      <path fill="#2f5450" d="M0 270Q300 190 600 250T1200 260V400H0Z"/>
+      <path fill="#16333a" d="M0 340Q300 285 640 325T1200 330V400H0Z"/>
+    </svg>
+    <header><h1>Autumn Battery</h1><p>Your battery is a tree. It’s bare at 5%, and plugging in brings spring.</p></header>
+    <div id="big"><canvas role="img" aria-label="A tree showing the battery level"></canvas></div>
+    <div class="bar">
+      <label for="lv"><span>Battery <output id="out" for="lv">62%</output></span><input id="lv" type="range" min="0" max="100" value="62"></label>
+      <button id="plug" aria-pressed="false">Plug in</button>
+      <div id="looks" role="group" aria-label="Art style"></div>
+      <button id="follow" hidden>Follow this computer’s real battery</button>
+    </div>
+  </div>
+  <section><h2>From full charge to empty, then spring</h2><div id="row"></div></section>
+  <div id="setup"><section>
+    <div><h2>Put it on your Mac</h2><button id="inst" hidden>Install as app</button></div>
+    <ol>
+      <li>Open this page in the main window of the <b>Claude app for Mac</b>, version 6.28899.0 or later.</li>
+      <li>Open the menu on the page’s title, choose <b>Install as app</b>, then <b>Install</b>.</li>
+      <li>In the new window, press <b>Put it on my desktop</b>. Claude asks about floating over other windows: choose <b>Allow</b>.</li>
+      <li>Drag the tree by its leaves to where you want it. Click the soil to change its style, size and more.</li>
+    </ol>
+    <p class="note">The Claude app has to be open and signed in, and the Mac online, when you open the tree. It’s a small window of its own, so other windows can cover it.</p>
+  </section></div>
+</div>
+
+<div id="w">
+  <canvas role="img" aria-label="Battery tree"></canvas>
+  <div id="grab"></div>
+  <button id="soil" aria-label="Tree settings"></button>
+  <div id="ask" hidden><p></p><button></button></div>
+  <div id="panel" hidden></div>
+</div>
+
+<script>
+{
+/* ---------- the tree ---------- */
+const W=240,H=290,TAU=Math.PI*2,still=matchMedia('(prefers-reduced-motion: reduce)').matches;
+const clamp=(v,a=0,b=1)=>v<a?a:v>b?b:v,mix=(a,b,t)=>a+(b-a)*t,ease=t=>t*t*(3-2*t);
+let seed=20271;const rnd=()=>{seed=seed+0x6D2B79F5|0;let t=Math.imul(seed^seed>>>15,1|seed);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296},r=(a,b)=>a+rnd()*(b-a);
+const hex=h=>[1,3,5].map(i=>parseInt(h.slice(i,i+2),16)),TURN=['#4f8237','#7f9f36','#dcae2f','#e58a26','#d4562a','#a8322b','#7c3f27'].map(hex),SPRING=['#7db544','#a5cf55','#5f9f45'].map(hex),PINK=['#fbd3de','#fff0f3','#f0a2bb'];
+const ramp=(list,t)=>{t=clamp(t)*(list.length-1);const i=Math.min(list.length-2,t|0),f=t-i;return list[i].map((c,k)=>mix(c,list[i+1][k],f))};
+const css=(c,l=1)=>`rgb(${c.map(v=>clamp(v*l,0,255)|0)})`;
+const moundY=x=>{const d=(x-120)/92;return 231+20*d*d+Math.sin(x*.11)*.9};
+
+const limbs=[],spots=[],tips=[];
+(function grow(x,y,a,len,w,d){
+  const bend=r(-.22,.22),mx=x+Math.cos(a+bend)*len*.5,my=y+Math.sin(a+bend)*len*.5,ex=x+Math.cos(a)*len,ey=y+Math.sin(a)*len;
+  limbs.push([x,y,mx,my,ex,ey,w,w*.7]);
+  if(d<=3)for(let i=0;i<(d==0?7:2);i++)spots.push([mix(mx,ex,rnd())+r(-9,9),mix(my,ey,rnd())+r(-9,9)]);
+  if(d<=1)tips.push([ex,ey]);
+  if(!d)return;
+  const n=d>4?2:rnd()<.42?3:2,sp=d>5?.5:.44;
+  for(let i=0;i<n;i++){
+    let na=a+(n==2?(i?1:-1)*r(sp*.75,sp*1.25):(i-1)*r(sp*.9,sp*1.4)+r(-.1,.1));
+    const away=Math.atan2(ey-150,ex-120);                       /* lean outward, keep off the ground */
+    na=mix(na,away,ey<175?.07:0);if(Math.sin(na)>.25)na-=Math.sign(Math.cos(na))*.4;
+    grow(ex,ey,na,len*r(.72,.88),w*(n==3?.6:.7),d-1);
+  }
+})(120,235,-Math.PI/2-.04,46,13,7);
+/* fit whatever grew into the frame above the soil */
+{const xs=spots.map(p=>p[0]),ys=spots.map(p=>p[1]),x0=Math.min(...xs),x1=Math.max(...xs),y0=Math.min(...ys),s=212/(x1-x0),sy=Math.min(219/(235-y0),s*1.32),cx=(x0+x1)/2;
+ const fx=x=>120+(x-120)*s-(cx-120)*s*clamp(1),fit=(p,i)=>{const y=p[i+1];const k=clamp((235-y)/60);p[i]=mix(120+(p[i]-120)*s,fx(p[i]),k);p[i+1]=235+(y-235)*sy};
+ for(const l of limbs)for(const i of[0,2,4])fit(l,i);spots.forEach(p=>fit(p,0));tips.forEach(p=>fit(p,0))}
+/* leaves: rank is the order they are lost in, highest first */
+const leaves=spots.map(([x,y])=>({x,y,a:r(0,TAU),s:r(3.1,5.1),n:rnd(),k:rnd()*.75+.25*clamp(Math.hypot(x-120,y-130)/110),d:rnd(),z:rnd()}));
+[...leaves].sort((a,b)=>a.k-b.k).forEach((l,i,all)=>l.rank=i/all.length);
+leaves.forEach(l=>{l.light=mix(.72,1.12,clamp(1-(l.y-30)/170)*.55+clamp(1-(l.x-20)/210)*.2+l.z*.25)});
+leaves.sort((a,b)=>a.z-b.z);
+const fallen=leaves.filter((l,i)=>i%6==0).map(l=>{const g=(rnd()+rnd()+rnd())/3,x=120+(g-.5)*210;return{x,y:moundY(x)+r(-1.5,7),a:r(-.5,.5),s:l.s*.95,n:l.n,rank:l.rank,d:l.d}});
+const buds=tips.concat(spots.filter((p,i)=>i%9==0)).filter(()=>rnd()<.62).map(([x,y])=>({x:x+r(-4,4),y:y+r(-4,4),s:r(2.7,4.3),c:PINK[rnd()*3|0],a:r(0,TAU),d:rnd()}));
+const blades=Array.from({length:95},()=>{const x=r(38,202);return{x,h:r(3,8),b:r(-3,3),n:rnd()}});
+const daisies=Array.from({length:9},(_,i)=>({x:50+i*17+r(-5,5),h:r(4,8),c:i%3?'#fff4d8':'#f3a9c0',d:rnd()}));
+const stones=Array.from({length:11},()=>({x:120+(rnd()<.5?-1:1)*r(28,66),y:r(256,270),s:r(1.4,3.2)}));
+
+const leafShape=(g,x,y,a,s)=>{const c=Math.cos(a)*s,q=Math.sin(a)*s;g.beginPath();g.moveTo(x-c,y-q);g.quadraticCurveTo(x-q*.75,y+c*.75,x+c,y+q);g.quadraticCurveTo(x+q*.75,y-c*.75,x-c,y-q);g.fill()};
+
+/* st: f = share of leaves left, p = 0 autumn .. 1 spring, pct = number or '' */
+function classic(g,st,prev,t){
+  const at=(d,span=.35)=>prev?ease(clamp((t-d*(1-span))/span)):1;          /* staggered progress of one thing */
+  const p=prev?mix(prev.p,st.p,ease(clamp(t))):st.p,f=prev?mix(prev.f,st.f,ease(clamp(t))):st.f;
+  g.clearRect(0,0,W,H);
+  /* soil */
+  g.beginPath();g.moveTo(26,moundY(26));for(let x=26;x<=214;x+=4)g.lineTo(x,moundY(x));
+  g.quadraticCurveTo(216,284,120,285);g.quadraticCurveTo(24,284,26,moundY(26));g.closePath();
+  const s=g.createLinearGradient(0,230,0,286);s.addColorStop(0,'#6b4429');s.addColorStop(1,'#3d2619');g.fillStyle=s;g.fill();
+  g.fillStyle='rgba(255,225,180,.13)';for(const o of stones){g.beginPath();g.ellipse(o.x,o.y,o.s*1.4,o.s,0,0,TAU);g.fill()}
+  /* turf */
+  const turf=ramp([[121,88,52],[142,128,62],[104,135,62]],f).map((c,i)=>mix(c,[108,168,72][i],p));
+  g.fillStyle=css(turf);g.beginPath();g.moveTo(24,moundY(24)+2);for(let x=26;x<=214;x+=4)g.lineTo(x,moundY(x)-2);
+  for(let x=216;x>=24;x-=2)g.lineTo(x,moundY(x)+2+3*Math.sqrt(Math.min(x-24,216-x)/92)+Math.sin(x*.5)*1.3);g.fill();
+  g.lineWidth=1.3;g.lineCap='round';
+  for(const b of blades){const y=moundY(b.x);g.strokeStyle=css(turf,mix(.8,1.2,b.n));g.beginPath();g.moveTo(b.x,y);g.quadraticCurveTo(b.x,y-b.h*.6,b.x+b.b,y-b.h*mix(.75,1.15,p));g.stroke()}
+  /* wood: a pale rim first, so bare branches show on a dark wallpaper */
+  for(const pass of[0,1,2]){
+    for(const l of limbs){
+      const w=Math.max(.8,l[6]);if(pass==2&&w<2.2)continue;
+      g.strokeStyle=['rgba(240,208,168,.5)','#5b3a27','#8a5f42'][pass];
+      g.lineWidth=pass==0?w+1.1:pass==1?w:w*.28;g.lineCap=pass==0&&w>9?'butt':'round';const o=pass==2?-w*.2:0;
+      g.beginPath();g.moveTo(l[0]+o,l[1]);g.quadraticCurveTo(l[2]+o,l[3],l[4]+o*.7,l[5]);g.stroke()}
+    if(pass==1){g.fillStyle='#5b3a27';const l=limbs[0],q=.45,x=l[0]*(1-q)**2+2*l[2]*q*(1-q)+l[4]*q*q,y=l[1]*(1-q)**2+2*l[3]*q*(1-q)+l[5]*q*q,h=l[6]/2;
+      g.beginPath();g.moveTo(l[0]-20,238);g.quadraticCurveTo(l[0]-h,233,x-h+.4,y);g.lineTo(x+h-.4,y);g.quadraticCurveTo(l[0]+h,233,l[0]+20,238);g.quadraticCurveTo(l[0],234,l[0]-20,238);g.fill()}
+  }
+  /* leaves on the tree */
+  const has=(q,l)=>l.rank<q.f?1:0;
+  for(const l of leaves){
+    const a=has(st,l),b=prev?has(prev,l):a,v=a==b?a:mix(b,a,at(l.d));if(v<.02)continue;
+    const fall=ramp(TURN,clamp((1-f)*1.02+l.n*.42-.17)),spring=ramp(SPRING,l.n),c=fall.map((x,i)=>mix(x,spring[i],p));
+    g.fillStyle=css(c,l.light);leafShape(g,l.x,l.y,l.a,l.s*v)}
+  /* blossom */
+  for(const b of buds){
+    const v=prev?mix(prev.p,st.p,at(b.d)):p;if(v<.02)continue;const s=b.s*v;
+    g.fillStyle=b.c;for(let i=0;i<5;i++){const a=b.a+i*TAU/5;g.beginPath();g.arc(b.x+Math.cos(a)*s*.62,b.y+Math.sin(a)*s*.62,s*.55,0,TAU);g.fill()}
+    g.fillStyle='#e2768f';g.beginPath();g.arc(b.x,b.y,s*.3,0,TAU);g.fill()}
+  /* on the ground */
+  const lies=(q,l)=>q.p<.5&&l.rank>=q.f?1:0;
+  for(const l of fallen){const a=lies(st,l),b=prev?lies(prev,l):a,v=a==b?a:mix(b,a,clamp((t-.45-l.d*.35)/.2));if(v<.02)continue;
+    g.save();g.translate(l.x,l.y);g.scale(1,.55);g.fillStyle=css(ramp(TURN,.32+l.n*.62),.98);leafShape(g,0,0,l.a,l.s*v);g.restore()}
+  for(const d of daisies){const v=prev?mix(prev.p,st.p,at(d.d)):p;if(v<.02)continue;const y=moundY(d.x);
+    g.strokeStyle='#4f8a3c';g.lineWidth=1.1;g.beginPath();g.moveTo(d.x,y);g.lineTo(d.x,y-d.h*v);g.stroke();
+    g.fillStyle=d.c;for(let i=0;i<5;i++){const a=i*TAU/5;g.beginPath();g.arc(d.x+Math.cos(a)*1.7*v,y-d.h*v+Math.sin(a)*1.7*v,1.4*v,0,TAU);g.fill()}
+    g.fillStyle='#f0b440';g.beginPath();g.arc(d.x,y-d.h*v,1.1*v,0,TAU);g.fill()}
+  if(st.pct!==''){g.fillStyle='#fbe9c8';g.font='700 19px ui-rounded,"SF Pro Rounded","Alegreya Sans",system-ui,sans-serif';g.textAlign='center';g.textBaseline='middle';g.fillText(st.pct,120,264)}
+}
+
+
+/* The same tree at one moment, for the other painters: what is there, how grown (v), and in which color. */
+function moment(st,prev,t){
+  const at=(d,span=.35)=>prev?ease(clamp((t-d*(1-span))/span)):1,go=prev?ease(clamp(t)):1;
+  const p=prev?mix(prev.p,st.p,go):st.p,f=prev?mix(prev.f,st.f,go):st.f,has=(q,l)=>l.rank<q.f?1:0,lies=(q,l)=>q.p<.5&&l.rank>=q.f?1:0;
+  const hue=l=>{const a=ramp(TURN,clamp((1-f)*1.02+l.n*.42-.17)),b=ramp(SPRING,l.n);return a.map((x,i)=>mix(x,b[i],p))};
+  const grown=(list,fn)=>list.map(l=>({...l,v:fn(l)})).filter(l=>l.v>.02);
+  return{f,p,pct:st.pct,
+    leaves:grown(leaves,l=>mix(prev?has(prev,l):has(st,l),has(st,l),at(l.d))).map(l=>({...l,c:hue(l)})),
+    buds:grown(buds,b=>prev?mix(prev.p,st.p,at(b.d)):p),daisies:grown(daisies,b=>prev?mix(prev.p,st.p,at(b.d)):p),
+    fallen:grown(fallen,l=>mix(prev?lies(prev,l):lies(st,l),lies(st,l),clamp((t-.45-l.d*.35)/.2))).map(l=>({...l,c:ramp(TURN,.32+l.n*.62)})),
+    turf:ramp([[121,88,52],[142,128,62],[104,135,62]],f).map((c,i)=>mix(c,[108,168,72][i],p))}}
+const nearest=(list,c)=>list.reduce((a,b)=>{const d=q=>(q[0]-c[0])**2+(q[1]-c[1])**2+(q[2]-c[2])**2;return d(b)<d(a)?b:a});
+const number=(g,m,c,font)=>{if(m.pct==='')return;g.fillStyle=c;g.font=font;g.textAlign='center';g.textBaseline='middle';g.fillText(m.pct,120,264)};
+const SERIF='700 20px Alegreya,Georgia,serif';
+
+/* Watercolor. A wash is a shape filled from a tiny, blurred color field, so colors run into each other,
+   then darkened along its edge where paint dries, then mottled by the paper. */
+const LAY=[],sheet=(i,g,w,h)=>{const k=g.getTransform().a,c=LAY[i]||(LAY[i]=document.createElement('canvas')),pw=w||Math.ceil(W*k),ph=h||Math.ceil(H*k);if(c.width!=pw||c.height!=ph){c.width=pw;c.height=ph}const q=c.getContext('2d');q.setTransform(1,0,0,1,0,0);q.globalCompositeOperation='source-over';q.globalAlpha=1;q.clearRect(0,0,pw,ph);q.setTransform(pw/W,0,0,ph/H,0,0);return q};
+let GRAIN=null;const grain=()=>{if(GRAIN)return GRAIN;GRAIN=document.createElement('canvas');GRAIN.width=W*2;GRAIN.height=H*2;const g=GRAIN.getContext('2d'),speck=(w,h,a)=>{const c=document.createElement('canvas');c.width=w;c.height=h;const q=c.getContext('2d'),d=q.createImageData(w,h);for(let i=0;i<w*h;i++){const v=rnd();d.data.set(v>.5?[255,250,238,(v-.5)*2*a*255]:[40,24,30,(.5-v)*1.3*a*255],i*4)}q.putImageData(d,0,0);g.imageSmoothingQuality='high';g.drawImage(c,0,0,W*2,H*2)};speck(17,21,.62);speck(46,56,.3);speck(200,242,.2);return GRAIN};
+const blot=(x,y,s,q,k=1)=>{const P=new Path2D;for(let i=0;i<=20;i++){const a=i/20*TAU,w=s*(1+.15*Math.sin(a*2+q*9)+.1*Math.sin(a*3+q*31)+.06*Math.sin(a*7+q*50));P[i?'lineTo':'moveTo'](x+Math.cos(a)*w,y+Math.sin(a)*w*k)}return P};
+function washIn(g,shape,color,{alpha=1,edge=.55,lip=1.1,mottle=.8,tiny=48}={}){
+  const F=sheet(0,g,tiny,Math.round(tiny*H/W));color(F);
+  const C=sheet(1,g);C.fillStyle=C.strokeStyle='#000';shape(C,0);C.globalCompositeOperation='source-in';C.imageSmoothingQuality='high';C.drawImage(F.canvas,0,0,W,H);
+  const E=sheet(2,g);E.drawImage(C.canvas,0,0,W,H);E.globalCompositeOperation='destination-out';E.fillStyle=E.strokeStyle='#000';shape(E,-lip);
+  C.globalCompositeOperation='source-atop';C.globalAlpha=mottle;C.drawImage(grain(),0,0,W,H);
+  C.globalCompositeOperation='multiply';C.globalAlpha=edge;C.drawImage(E.canvas,0,0,W,H);
+  g.save();g.globalAlpha=alpha;g.drawImage(C.canvas,0,0,W,H);g.restore()}
+const pale=(c,k)=>c.map(v=>v+(255-v)*k),limbShape=min=>(q,d)=>{q.lineCap='round';for(const l of limbs){const w=l[6]+2*d;if(l[6]<min||w<.35)continue;q.lineWidth=w;q.beginPath();q.moveTo(l[0],l[1]);q.quadraticCurveTo(l[2],l[3],l[4],l[5]);q.stroke()}
+  const l=limbs[0];q.beginPath();q.moveTo(l[0]-19-d,239);q.quadraticCurveTo(l[0]-6-d,233,l[0]-5-d,218);q.lineTo(l[0]+4+d,218);q.quadraticCurveTo(l[0]+6+d,233,l[0]+19+d,239);q.fill()};
+const bark=q=>{q.fillStyle='#8d6750';q.fillRect(0,0,W,H);for(let i=0;i<26;i++){q.fillStyle=['#b98d68','#6a4740','#7b6a6a','#a5704a'][i%4];q.globalAlpha=.7;q.beginPath();q.arc((i*67)%200+20,(i*41)%230+10,11,0,TAU);q.fill()}q.globalAlpha=1};
+/* the ground is one wet wash: grass at the top running down into earth */
+const earth=(m,ragged)=>g=>washIn(g,(q,d)=>{q.beginPath();q.moveTo(26-d,moundY(26)-d);for(let x=26;x<=214;x+=3)q.lineTo(x,moundY(x)-2-d-Math.abs(Math.sin(x*.7)+Math.sin(x*1.9))*ragged);
+    for(let i=0;i<=40;i++){const a=i/40*Math.PI,r=1+.035*Math.sin(i*1.9)*ragged*.5;q.lineTo(120+Math.cos(a)*(95+d)*Math.min(1,r),moundY(26)-3+(285-moundY(26)+d)*Math.pow(Math.sin(a),.62)*r)}q.fill()},
+  q=>{q.fillStyle='#80573d';q.fillRect(0,0,W,H);for(let i=0;i<22;i++){q.fillStyle=['#6a4433','#946443','#5a3f3d','#87583a'][i%4];q.globalAlpha=.6;q.beginPath();q.arc(28+(i*53)%186,258+(i*17)%26,9,0,TAU);q.fill()}q.globalAlpha=1;
+    for(let x=20;x<=220;x+=8){q.fillStyle=css(pale(m.turf,.12),1.12+.16*Math.sin(x));q.beginPath();q.arc(x,moundY(x)-1+2*Math.sin(x*.4),7,0,TAU);q.fill()}},{edge:.6,lip:1.2});
+const blobs=(list,k,sq=1)=>(q,d)=>{for(const l of list){const r=l.s*k*l.v+d;if(r>.3)q.fill(blot(l.x,l.y,r,l.d*7+l.a,sq))}};
+const field=(list,k,tint)=>q=>{for(const l of list){q.fillStyle=css(tint(l));q.beginPath();q.arc(l.x,l.y,l.s*k+3,0,TAU);q.fill()}};
+const BLUSH={'#fbd3de':[246,176,196],'#fff0f3':[253,222,226],'#f0a2bb':[228,112,150]};
+
+const vivid=c=>{const a=(c[0]+c[1]+c[2])/3;return c.map(v=>clamp(a+(v-a)*1.35,0,255))};
+
+function soft(g,m){
+  earth(m,.8)(g);
+  const far=m.leaves.filter(l=>l.d<.42),near=m.leaves.filter(l=>l.d>.42&&l.z>.35&&l.d<.72),dark=m.leaves.filter(l=>l.d>.9);
+  if(far.length)washIn(g,blobs(far,2.05),field(far,2.2,l=>pale(vivid(l.c),.32)),{alpha:.93,edge:.4,mottle:.9});
+  washIn(g,limbShape(.9),bark,{edge:.5,lip:.8,mottle:.7,tiny:60});
+  if(near.length)washIn(g,blobs(near,1.5),field(near,1.8,l=>vivid(l.c)),{alpha:m.p>.5?.55:.8,edge:.5,lip:.9});
+  if(dark.length&&m.p<.5)washIn(g,blobs(dark,1.15),field(dark,1.5,l=>l.c.map(v=>v*.74)),{alpha:.5,edge:.3});
+  const pink=m.buds.filter(b=>b.d<.75),deep=m.buds.filter(b=>b.d>.75);
+  if(pink.length)washIn(g,blobs(pink,1.95),field(pink,1.7,b=>BLUSH[b.c]),{alpha:.95,edge:.4,mottle:.7});
+  if(deep.length)washIn(g,blobs(deep,1.2),field(deep,1.6,()=>[214,84,128]),{alpha:.6,edge:.3});
+  const down=m.fallen.filter(l=>l.d<.6);if(down.length)washIn(g,blobs(down,1.25,.5),field(down,1.2,l=>l.c),{alpha:.85,edge:.5,lip:.7,mottle:.5,tiny:90});
+  if(m.daisies.length)washIn(g,blobs(m.daisies.map(d=>({...d,s:2.2,a:d.d,y:moundY(d.x)-3})),1),q=>{q.fillStyle='#fdeee4';q.fillRect(0,0,W,H)},{edge:.2,mottle:.3});
+  number(g,m,'#fff3dc',SERIF)}
+
+/* Pixels: everything on one coarse grid */
+let CELL=null;
+function pixels(g,m){
+  const Q=3,cells=new Map(),put=(x,y,c)=>{x|=0;y|=0;if(x>=0&&x<80&&y>=0&&y<97)cells.set(y*80+x,c)};
+  const DARK='#2c1d1a',TONE=['#46713a','#7d9b3b','#e0b23a','#e58a30','#cf5230','#97302f','#6f4030','#7fb84a','#a9d35c','#5a9646'].map(hex);
+  for(let x=9;x<=71;x++){const px=x*Q+1,top=Math.round(moundY(px)/Q),u=(px-120)/96,bot=Math.round((moundY(26)+(285-moundY(26))*Math.sqrt(Math.max(0,1-u*u)))/Q);for(let y=top;y<bot;y++)put(x,y,y-top<1+((x*7)%3>0)?css(m.turf,(x*5)%4?1.05:.85):y>=bot-2?'#3f271c':(x*13+y*29)%31==0?'#8b6248':'#5f3d29');if((x*11)%5<2&&x>11&&x<69)put(x,top-1,css(m.turf,1.15))}
+  const stamp=(l,w,c)=>{const n=26;for(let i=0;i<=n;i++){const q=i/n,x=(l[0]*(1-q)**2+2*l[2]*q*(1-q)+l[4]*q*q)/Q,y=(l[1]*(1-q)**2+2*l[3]*q*(1-q)+l[5]*q*q)/Q;const a=Math.max(1,Math.round(w));for(let k=0;k<a;k++)put(Math.round(x-a/2+k),y,typeof c=='function'?c(k,a):c)}};
+  for(const l of limbs)if(l[6]>1.35)stamp(l,l[6]/Q*1.12,(k,a)=>a>1&&k==0?'#a87753':a>2&&k==a-1?'#54342a':'#7c5038');
+  put(limbs[0][0]/Q-3,77,'#7c5038');put(limbs[0][0]/Q+2,77,'#54342a');put(limbs[0][0]/Q-3,78,'#7c5038');put(limbs[0][0]/Q-4,78,'#7c5038');put(limbs[0][0]/Q+3,78,'#54342a');
+  for(const l of m.leaves){if(l.d>.6||l.v<.5)continue;const c=nearest(TONE,l.c),x=l.x/Q,y=l.y/Q;put(x,y,css(c,l.light>.98?1.15:l.light>.86?1:.8));if(l.z>.35)put(x+1,y,css(c,l.light>.9?1:.8))}
+  for(const l of m.fallen)if(l.v>.5&&l.d<.6)put(l.x/Q,l.y/Q,css(nearest(TONE,l.c)));
+  for(const b of m.buds)if(b.v>.5){const x=b.x/Q,y=b.y/Q;put(x,y,b.c);put(x+1,y,b.c);if(b.d<.5){put(x,y-1,b.c=='#f0a2bb'?'#fbd3de':'#fff0f3');put(x+1,y+1,'#f0a2bb')}}
+  for(const d of m.daisies)if(d.v>.5){const y=moundY(d.x)/Q;put(d.x/Q,y-1,'#4f8a3c');put(d.x/Q,y-2,d.c)}
+  if(m.pct!==''){const D={0:'757',1:'262',2:'717',3:'717',4:'557',5:'747',6:'747',7:'711',8:'757',9:'757'},G={0:'75557',1:'26227',2:'71747',3:'71717',4:'55711',5:'74717',6:'74757',7:'71122',8:'75757',9:'75717','%':'xxxxx'};
+    const t=m.pct;let x=39-(t.length*4-1>>1);for(const ch of t){const w=ch=='%'?5:3;(ch=='%'?[25,26,4,11,19]:[...G[ch]]).forEach((r,j)=>{for(let i=0;i<w;i++)if(r>>(w-1-i)&1)put(x+i,86+j,'#fbe9c8')});x+=w+1}}
+  /* thin dark edge so it holds on any wallpaper */
+  if(!CELL){CELL=document.createElement('canvas');CELL.width=80;CELL.height=97}const q=CELL.getContext('2d');q.clearRect(0,0,80,97);
+  q.fillStyle=DARK;for(const k of cells.keys()){const x=k%80,y=k/80|0;for(const[a,b]of[[1,0],[-1,0],[0,1],[0,-1]])if(!cells.has((y+b)*80+x+a))q.fillRect(x+a,y+b,1,1)}
+  for(const[k,c]of cells){q.fillStyle=c;q.fillRect(k%80,k/80|0,1,1)}
+  g.save();g.imageSmoothingEnabled=false;g.drawImage(CELL,0,0,240,291);g.restore()}
+const STYLES={Pixels:pixels,Paint:soft,Classic:null};let STYLE='Pixels';
+function paint(g,st,prev,t){const fn=STYLES[STYLE];if(!fn)return classic(g,st,prev,t);g.clearRect(0,0,W,H);fn(g,moment(st,prev,t))}
+
+function Tree(cv,{drift=false}={}){
+  const g=cv.getContext('2d'),base=document.createElement('canvas'),bg=base.getContext('2d');
+  let cur=null,prev=null,t0=0,dur=0,bits=[],raf=0,k=1,last=0;
+  const fit=()=>{const w=cv.clientWidth||W;k=w/W*Math.min(3,devicePixelRatio||1);const pw=Math.round(W*k),ph=Math.round(H*k);if(cv.width!=pw||cv.height!=ph){cv.width=base.width=pw;cv.height=base.height=ph}bg.setTransform(k,0,0,k,0,0)};
+  const show=now=>{g.setTransform(1,0,0,1,0,0);g.clearRect(0,0,cv.width,cv.height);g.drawImage(base,0,0);g.setTransform(k,0,0,k,0,0);
+    bits=bits.filter(b=>{const t=(now-b.t)/b.life;if(t<0)return true;if(t>=1)return false;
+      const x=mix(b.x,b.ex,t)+Math.sin(t*9+b.q)*7*(1-t),y=mix(b.y,b.ey,t*t*.55+t*.45);g.globalAlpha=clamp((1-t)*9);g.fillStyle=b.c;if(STYLE=='Pixels'){g.globalAlpha=1;g.fillRect((x/3|0)*3,(y/3|0)*3,Math.sin(t*8+b.q)>0?6:3,3)}else if(STYLE=='Paint'){g.globalAlpha*=.85;g.fill(blot(x,y,b.s*.85,b.q,.6+.35*Math.sin(t*8+b.q)))}else leafShape(g,x,y,b.a+Math.sin(t*8+b.q)*1.3,b.s);g.globalAlpha=1;return true})};
+  const frame=now=>{raf=0;
+    if(prev){const t=(now-t0)/dur;if(t>=1)prev=null;if(!prev||now-last>(STYLE=='Paint'?70:30)){last=now;paint(bg,cur,prev,clamp(t))}}
+    show(now);if(prev||bits.length)raf=requestAnimationFrame(frame)};
+  const go=()=>{if(!raf)raf=requestAnimationFrame(frame)};
+  const drop=(l,t,c)=>{const ex=clamp(l.x+(Math.random()-.4)*60,34,206);bits.push({x:l.x,y:l.y,ex,ey:moundY(ex)+2,t,life:2200+Math.random()*1300,a:l.a,q:l.a*3,s:l.s,c})};
+  const api={
+    set(level,plugged,label=true,fast){
+      const next={f:clamp((level-5)/95),p:plugged?1:0,pct:label?Math.round(level)+'%':''};
+      fit();if(cur&&next.f==cur.f&&next.p==cur.p&&next.pct==cur.pct){paint(bg,cur,null,1);return show(performance.now())}
+      const now=performance.now(),was=cur;cur=next;
+      if(!was||fast||still||document.hidden){prev=null;bits=[];paint(bg,cur,null,1);return show(now)}
+      prev=was;t0=now;dur=was.p!=next.p?3400:1900;
+      if(next.p==0){const gone=leaves.filter(l=>l.rank<was.f&&l.rank>=next.f);for(let i=0;i<Math.min(34,gone.length);i++){const l=gone[Math.random()*gone.length|0];drop(l,now+Math.random()*900,css(ramp(TURN,clamp((1-next.f)+l.n*.4-.1))))}
+        if(was.p==1)for(let i=0;i<40;i++){const b=buds[Math.random()*buds.length|0];drop({...b,s:b.s*.7},now+Math.random()*1300,b.c)}}
+      go()},
+    redraw(){if(cur){fit();paint(bg,cur,null,1);show(performance.now())}}};
+  if(drift&&!still)setInterval(()=>{                                             /* now and then, one leaf */
+    if(document.hidden||!cur||prev)return;const now=performance.now();
+    if(cur.p){const b=buds[Math.random()*buds.length|0];drop({...b,s:2.6},now,b.c)}
+    else{const on=leaves.filter(l=>l.rank<cur.f);if(!on.length)return;const l=on[Math.random()*on.length|0];drop(l,now,css(ramp(TURN,clamp((1-cur.f)*1.02+l.n*.42-.17)),l.light))}go()},40000);
+  document.addEventListener('visibilitychange',()=>{if(!document.hidden)api.redraw()});
+  return api}
+
+/* ---------- reading the battery ---------- */
+/* Browser engine first: no permission, and on a Mac "charging" there means plugged in. */
+async function webBattery(cb){
+  if(!navigator.getBattery)return false;
+  const b=await Promise.race([navigator.getBattery(),new Promise((_,n)=>setTimeout(n,6000,Error('slow')))]).catch(()=>null);if(!b)return false;
+  const tell=()=>cb(Math.round(b.level*100),b.charging);b.addEventListener('levelchange',tell);b.addEventListener('chargingchange',tell);tell();return true}
+/* What macOS prints for: pmset -g batt */
+const readPmset=s=>{const m=/InternalBattery[^\n]*?(\d+)%/.exec(s);return m?{level:+m[1],plugged:/'AC Power'/.test(s)}:null};
+window.AB={readPmset};
+
+const $=q=>document.querySelector(q),store={get(k,d){try{const v=localStorage.getItem('ab-'+k);return v==null?d:JSON.parse(v)}catch(e){return d}},set(k,v){try{localStorage.setItem('ab-'+k,JSON.stringify(v))}catch(e){}}};
+
+/* ---------- preview in a browser ---------- */
+const big=Tree($('#big canvas')),lv=$('#lv'),plug=$('#plug');let on=false,live=false;
+const draw=()=>{$('#out').textContent=lv.value+'%';plug.setAttribute('aria-pressed',on);plug.textContent=on?'Unplug':'Plug in';big.set(+lv.value,on)};
+lv.oninput=()=>{live=false;draw()};plug.onclick=()=>{live=false;on=!on;draw()};draw();
+if(navigator.getBattery){const b=$('#follow');b.hidden=false;let asked=false;let last=null;b.onclick=async()=>{live=true;if(last)last();if(asked)return;asked=true;
+  if(!await webBattery((l,c)=>{last=()=>{lv.value=l;on=c;draw()};if(live)last()}))b.textContent='This browser won’t share its battery level.'}}
+const all=[big];
+for(const[l,p,name]of[[100,0,'100%'],[70,0,'70%'],[40,0,'40%'],[15,0,'15%'],[5,0,'5%'],[60,1,'60%, plugged in']]){const f=document.createElement('figure'),c=document.createElement('canvas'),n=document.createElement('figcaption');c.setAttribute('role','img');c.setAttribute('aria-label','Tree at '+name);n.textContent=name;f.append(c,n);$('#row').append(f);const t=Tree(c);all.push(t);t.set(l,p,false,true);new ResizeObserver(()=>t.redraw()).observe(c)}
+new ResizeObserver(()=>big.redraw()).observe($('#big'));
+const looks=()=>{$('#looks').replaceChildren(...Object.keys(STYLES).map(n=>{const b=document.createElement('button');b.textContent=n;b.setAttribute('aria-pressed',n==STYLE);b.onclick=()=>{STYLE=n;store.set('look',n);looks();all.forEach(t=>t.redraw());$('#looks [aria-pressed=true]').focus()};return b}))};
+const look0=store.get('look','Pixels');if(look0 in STYLES)STYLE=look0;looks();all.forEach(t=>t.redraw());
+const inked=fn=>document.fonts?.load('700 20px Alegreya').then(fn,()=>{});inked(()=>big.redraw());
+
+/* ---------- installed on the desktop ---------- */
+const reveal=()=>document.body.classList.remove('wait');setTimeout(reveal,4000);
+const SIZE={Small:[200,242],Medium:[240,290],Large:[360,435]};
+async function widget(d){
+  const root=document.documentElement;root.classList.add('widget');store.set('widget',1);
+  const tree=Tree($('#w canvas'),{drift:true}),ask=$('#ask'),panel=$('#panel');
+  let opt={size:'Medium',style:'Pixels',num:true,sky:false,top:false,...store.get('opt',{})},now=null,how='',bare=false;
+  if(!(opt.style in STYLES))opt.style='Pixels';STYLE=opt.style;inked(()=>tree.redraw());
+  const save=()=>store.set('opt',opt);
+  const paintNow=first=>{root.classList.toggle('sky',opt.sky||!bare);root.classList.toggle('framed',!bare);if(now){tree.set(now.level,now.plugged,opt.num,first===true);$('#w canvas').setAttribute('aria-label',`Battery ${now.level}%, ${now.plugged?'plugged in':'on battery'}`)}};
+  const got=(level,plugged)=>{const first=!now;now={level,plugged};paintNow(first);if(!panel.hidden)fill()};
+  const say=(text,label,fn)=>{ask.hidden=!text;if(!text)return;ask.firstChild.textContent=text;const b=ask.lastChild;b.hidden=!label;b.textContent=label||'';b.onclick=fn||null};
+  tree.set(62,false,false);                                                      /* stand-in until the first reading */
+  /* window: no frame, see-through. The options must be the same on every load. */
+  const look=()=>({frame:false,transparent:true,hasShadow:false,alwaysOnTop:opt.top,dragHeight:0,maximizable:false,fullscreenable:false,resizable:false,width:240,height:290,minWidth:150,minHeight:180});
+  const settle=async()=>{                                                        /* size, place, every desktop space */
+    const[w,h]=SIZE[opt.size]||SIZE.Medium,at=store.get('at',null);
+    try{const seen=at&&(await d.screen.getAllDisplays()).some(({workArea:a})=>at.x+w/2>a.x&&at.x+w/2<a.x+a.width&&at.y+h/2>a.y&&at.y+h/2<a.y+a.height);
+      await d.window.setBounds(seen?{x:at.x,y:at.y,width:w,height:h}:{width:w,height:h})}catch(e){console.error(e)}
+    d.window.setVisibleOnAllWorkspaces(true).catch(console.error)};
+  const float=async()=>{
+    try{const r=await d.window.setOptions(look());
+      if(r.reloading)return;
+      if(r.applied=='next_open')return say('Almost there. Quit this app with Command-Q and open it again.');
+      bare=true;say('');paintNow();await settle()}
+    catch(e){const s=await d.permissions.state('overlay').catch(()=>'');
+      if(s=='denied')say('It needs “Float over other windows” to leave this frame.','Open permissions',()=>d.permissions.manage().then(start,console.error));
+      else say('The window couldn’t change just now.','Try again',float);console.error(e)}};
+  const start=async()=>{const s=await d.permissions.state('overlay').catch(()=>'unavailable');
+    if(s=='granted')await float();
+    else if(s=='denied'){say('');paintNow()}
+    else say('Ready to leave this frame?','Put it on my desktop',float);
+    if(ask.hidden&&!now&&how=='none')noBattery()};
+  setInterval(()=>{if(bare&&!document.hidden)d.window.getBounds().then(b=>store.set('at',{x:b.x,y:b.y}),()=>{})},20000);
+  /* battery */
+  const mac=async()=>{const o=await d.childProcess.exec('/usr/bin/pmset -g batt',{timeout:8000}),v=readPmset(o.stdout||'');if(!v)throw Error('no battery in: '+o.stdout);got(v.level,v.plugged);how='macOS'};
+  let poll=0;const useMac=async()=>{try{await mac();store.set('mac',1);say('');clearInterval(poll);poll=setInterval(()=>mac().catch(console.error),30000)}catch(e){console.error(e);if(!now)noBattery()}};
+  const noBattery=()=>say('This window can’t see the battery. macOS can tell it, but Claude will ask for full access. It only runs “pmset -g batt”.','Ask macOS',useMac);
+  /* settings */
+  const pick=(name,list,val,fn)=>{const row=document.createElement('div'),s=document.createElement('span');s.textContent=name=='Style'?'':name;s.hidden=!s.textContent;const box=document.createElement('span');for(const[t,v]of list){const b=document.createElement('button');b.textContent=t;b.setAttribute('aria-pressed',v===val);b.setAttribute('aria-label',name+' '+t);b.onclick=()=>{fn(v);save();fill()};box.append(b,' ')}row.append(s,box);return row};
+  const yes=[['On',true],['Off',false]],line=t=>{const p=document.createElement('p');p.textContent=t;return p};
+  const fill=()=>{const done=document.createElement('button');done.textContent='Done';done.onclick=()=>{panel.hidden=true;$('#soil').focus()};
+    const head=document.createElement('div'),b=document.createElement('b');b.textContent=now?`${now.level}%, ${now.plugged?'plugged in':'on battery'}`:'No reading yet';head.append(b,done);
+    const rows=[head,pick('Style',Object.keys(STYLES).map(n=>[n,n]),opt.style,v=>{opt.style=STYLE=v;tree.redraw();icon()}),pick('Size',[['S','Small'],['M','Medium'],['L','Large']],opt.size,v=>{opt.size=v;if(bare)settle()}),pick('Number',yes,opt.num,v=>{opt.num=v;paintNow()})];
+    if(bare)rows.push(pick('Sky',yes,opt.sky,v=>{opt.sky=v;paintNow()}),pick('On top',yes,opt.top,v=>{opt.top=v;save();float()}));
+    if(how!='macOS'){const row=document.createElement('div'),m=document.createElement('button');m.textContent='Ask macOS';m.onclick=()=>{panel.hidden=true;useMac()};row.append('Wrong level?',m);rows.push(row)}
+    rows.push(line('Drag it by the leaves. Command-Q closes it.'));panel.replaceChildren(...rows)};
+  $('#soil').onclick=()=>{fill();panel.hidden=false;panel.querySelector('button').focus()};
+  addEventListener('keydown',e=>{if(e.key=='Escape')panel.hidden=true});
+  new ResizeObserver(()=>tree.redraw()).observe($('#w'));
+  /* icon */
+  const icon=()=>{const c=document.createElement('canvas');c.width=c.height=256;const g=c.getContext('2d'),s=g.createLinearGradient(0,20,0,236);s.addColorStop(0,'#23505a');s.addColorStop(.6,'#7d9079');s.addColorStop(1,'#e0b06b');g.fillStyle=s;g.beginPath();g.roundRect(20,20,216,216,48);g.fill();g.clip();const t=document.createElement('canvas');t.width=W*2;t.height=H*2;const q=t.getContext('2d');q.scale(2,2);paint(q,{f:.62,p:0,pct:''},null,1);g.drawImage(t,50,30,160,193);d.app.dock.setIcon(c.toDataURL('image/png')).catch(console.error)};icon();
+  paintNow();reveal();
+  await start();
+  if(store.get('mac',0)&&await d.permissions.state('full-access').catch(()=>'')=='granted')return useMac();
+  if(await webBattery(got))how='web';else{how='none';if(ask.hidden)noBattery()}
+}
+(async()=>{let d=null;try{d=await window.claude?.use?.('desktop')}catch(e){}
+  if(d?.window)return widget(d);reveal();
+  if(!d?.install)return;const b=$('#inst'),offer=s=>{if(s=='opened'||s=='cancelled')return;const open=s=='installed'&&d.install.open;b.hidden=!(open||s=='available');b.textContent=open?'Open the app':'Install as app';b.onclick=()=>d.install[open?'open':'request']().then(offer,console.error)};
+  offer(await d.install.state().catch(()=>''))})();
+}
+</script>
+</body>
+</html>

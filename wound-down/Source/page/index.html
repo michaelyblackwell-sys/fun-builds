@@ -1,0 +1,37 @@
+<!doctype html><meta charset="utf-8"><title>Wound Down</title>
+<style>html,body{margin:0;height:100%;overflow:hidden;background:#0a2629;cursor:default;-webkit-user-select:none;user-select:none}
+canvas{display:block;width:364px;height:382px;border-radius:22px}
+p{position:absolute;left:0;top:349px;width:364px;margin:0;text-align:center;font:500 13px/20px ui-serif,"New York",Georgia,serif;color:#f2dea8;transition:color 1s}p.rest{color:#a8b8ab}</style>
+<canvas aria-hidden="true"></canvas><p></p>
+<script src="machine.js"></script>
+<script>
+// The machine in the window. The app says which stage it is; the swing, the wheels and the light follow.
+const STAGES=24,TICK=.24,STEP=.5,PI=Math.PI,ease=t=>1-Math.pow(1-t,3);          // STAGES is also in Day.swift
+const canvas=document.querySelector('canvas'),line=document.querySelector('p'),still=matchMedia('(prefers-reduced-motion: reduce)');
+let stage=null,left=0,alive=0,phase=0,turn=0,ticking=1,paused=false,frame=0,last=0,drawn='',scale=0,back,front;
+const swing=l=>.6*l,seconds=l=>3-1.4*l;                                         // how far, and how long there and back
+const layer=()=>{const c=document.createElement('canvas');c.width=canvas.width;c.height=canvas.height;const q=c.getContext('2d');q.scale(scale,scale);return q};
+function size(){const s=364*(devicePixelRatio||1)/500;if(s===scale)return;scale=s;canvas.width=Math.round(500*s);canvas.height=Math.round(525*s);back=layer();front=layer();drawn=''}
+function draw(angle,speed){size();const q=canvas.getContext('2d'),at=turn+STEP*ease(ticking),now=[left,alive,at].join();
+ if(now!==drawn){drawn=now;front.clearRect(0,0,500,525);for(const[g,part]of[[back,'back'],[front,'front']])paintMachine(g,left,at,'L',{part,angle,speed,alive})}
+ q.setTransform(1,0,0,1,0,0);q.drawImage(back.canvas,0,0);q.scale(scale,scale);paintMachine(q,left,at,'L',{part:'key',angle,speed,alive});q.setTransform(1,0,0,1,0,0);q.drawImage(front.canvas,0,0)}
+function drawStill(){size();const q=canvas.getContext('2d');q.setTransform(scale,0,0,scale,0,0);paintMachine(q,stage<0?0:1-stage/STAGES*.96,stage<0?STAGES:stage,'L')}
+function step(dt){                                                              // dt in seconds; false once it hangs still
+ const wantLeft=stage<0?0:1-stage/STAGES*.96,wantAlive=stage<0?0:1,k=1-Math.exp(-dt*2.6),before=left;
+ left+=(wantLeft-left)*k;alive+=(wantAlive-alive)*k;if(Math.abs(wantLeft-left)<.0008)left=wantLeft;if(Math.abs(wantAlive-alive)<.0008)alive=wantAlive;
+ turn+=(before-left)*STAGES;                                                    // winding it turns the wheels back, running down turns them on
+ const beat=p=>Math.floor(p/PI-.5),was=beat(phase);phase+=dt*2*PI/seconds(left);
+ if(beat(phase)!==was&&alive>.05){turn+=STEP*ease(ticking);ticking=0}           // every time the key passes the middle, the wheels move on half a tooth
+ ticking=Math.min(1,ticking+dt/TICK);
+ draw(swing(left)*alive*Math.cos(phase),-Math.sin(phase));
+ return stage>=0||left>0||alive>0||ticking<1}
+function loop(t){frame=0;const dt=Math.min(.05,last?(t-last)/1000:.016);last=t;if(step(dt))go()}
+function go(){if(!frame&&!paused&&!still.matches)frame=requestAnimationFrame(loop)}
+function halt(){cancelAnimationFrame(frame);frame=0;last=0}
+function machinePause(p){paused=p;if(p)halt();else if(stage!==null)go()}
+function machineShow(s,words){const first=stage===null;line.textContent=words;line.className=s<0?'rest':'';if(s===stage)return;stage=s;
+ if(first){left=s<0?0:1-s/STAGES*.96;alive=s<0?0:1;turn=s<0?STAGES:s;draw(swing(left)*alive,0)}
+ if(still.matches)drawStill();else go()}
+still.addEventListener('change',()=>{if(stage===null)return;halt();if(still.matches)drawStill();else{drawn='';go()}});
+addEventListener('contextmenu',e=>e.preventDefault());
+</script>

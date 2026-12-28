@@ -1,0 +1,46 @@
+DUST CLOCK AS A MAC SCREENSAVER
+
+1. Put the DustClock folder in place.
+   In Finder, press Shift-Command-G, type /Users/Shared and press Return.
+   Drag this whole DustClock folder in there.
+   (Not Downloads, Documents or Desktop: a screensaver can't read those.)
+
+2. Get the helper app, WebViewScreenSaver. It's free and open source:
+   https://github.com/liquidx/webviewscreensaver/releases
+   Download the newest version, unzip it and double-click it to install.
+
+3. Your Mac will say it can't check the app. That's because Apple hasn't
+   reviewed it, so go on only if you're comfortable with that.
+   Open System Settings, then Privacy & Security, scroll to the bottom
+   and click Open Anyway.
+
+4. It won't be in Applications: it only shows in System Settings. Quit and
+   reopen System Settings, open Screen Saver (on newer Macs: Wallpaper, then
+   the Screen Saver button, then Custom) and look at the end of the list,
+   under Other. Pick WebViewScreenSaver, then Options. If Options does nothing,
+   close System Settings and open it again.
+
+5. Leave "Fetch URLs Remotely" unticked and its box empty. Under Addresses,
+   click Add URL if the list is empty. Click the row's address, click it again
+   to edit, replace it with this and press Return:
+
+   file:///Users/Shared/DustClock/usual.html
+
+   Then change Seconds to -1 the same way, which means "stay on this page",
+   and click Close.
+
+   For another grain, end it with fine.html, coarse.html or coarsest.html.
+
+GOOD TO KNOW
+- The small preview in System Settings shows only the helper's logo.
+- It uses 12 or 24-hour time to match your Mac's region.
+- If the screen stays black, check the address letter by letter first. Then try
+  the folder in your home folder: file:///Users/YOURNAME/DustClock/usual.html
+- Some people on macOS 26.3 and later get only a black screen from the helper,
+  with any page, and there's no known fix yet.
+- On macOS 26, developers have reported that added screensavers can keep
+  running after they close, or stay blank on a second screen. If your Mac feels
+  slow afterwards, restart it, and pick another screensaver to stop using this.
+- To remove it: right-click WebViewScreenSaver in System Settings and choose
+  Delete, or delete WebViewScreenSaver.saver from the Screen Savers folder in
+  your Library, then delete the DustClock folder.

@@ -1,0 +1,162 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>The small hours</title>
+<meta name="claude:search" content="An illustrated interactive story set in one apartment building on a snowy night. Pick an hour, tap any of twelve windows, and read what is happening inside. The neighbours' stories connect, and a cat named Gravy hides in a different window each hour.">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;600&family=Young+Serif&display=swap">
+<style>
+:root{color-scheme:dark;--sky:#3a2350;--low:#6b3a68;--wall:#7d3240;--edge:#5d2333;--ink:#fff1e6;--hot:#ff8f70}
+[data-h="1"]{--sky:#1f1d45;--low:#46336b;--wall:#642a41;--edge:#471d33}
+[data-h="2"]{--sky:#12282f;--low:#23474c;--wall:#4d2638;--edge:#35192a}
+[data-h="3"]{--sky:#8a4a78;--low:#f0977f;--wall:#96404a;--edge:#6f2b3c}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;color:var(--ink);font:17px/1.5 Figtree,system-ui,sans-serif;overflow-x:clip;background:#12282f}
+main{position:relative;min-height:100vh;background:linear-gradient(var(--sky),var(--low));display:grid;grid-template-columns:minmax(0,5fr) minmax(0,7fr);gap:0 48px;padding:0 max(24px,calc(50vw - 600px));transition:background .6s}
+canvas{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;z-index:2}
+.say{padding:56px 0 40px;display:flex;flex-direction:column;gap:22px;position:sticky;top:0;align-self:start;z-index:3}
+h1{font:400 clamp(34px,5vw,52px)/1.05 "Young Serif",Georgia,serif;margin:0}
+p{margin:0}
+.hours{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px}
+.hours button{min-height:46px;border:0;border-radius:6px;background:#0004;color:var(--ink);font:600 15px Figtree,sans-serif;cursor:pointer}
+.hours button[aria-pressed=true]{background:var(--ink);color:#3a1a2c}
+#card{background:#fff1e6;color:#35182a;border-radius:6px;padding:20px 22px;min-height:190px}
+#card h2{font:400 21px/1.2 "Young Serif",Georgia,serif;margin:0 0 8px}
+#cat{font-size:15px}
+.house{align-self:end;padding-top:56px}
+.roof{height:26px;background:var(--edge);margin:0 -10px;border-top:9px solid #fff6f0;border-radius:8px 8px 0 0;position:relative}
+.roof::before{content:"";position:absolute;right:14%;bottom:100%;width:46px;height:44px;background:var(--edge);border-top:8px solid #fff6f0;margin-bottom:8px}
+.wall{background:repeating-linear-gradient(#0000 0 13px,#0001 13px 15px),var(--wall);display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:26px 7%;padding:28px 7% 34px;transition:background .6s}
+.win{appearance:none;border:0;padding:0;background:none;cursor:pointer;display:block;position:relative;border-bottom:7px solid #fff6f0;border-radius:3px}
+.win svg{display:block;width:100%;border:5px solid var(--edge);border-bottom:0;border-radius:4px 4px 0 0}
+.win:hover svg,.win[aria-pressed=true] svg{border-color:var(--ink)}
+button:focus-visible{outline:3px solid var(--hot);outline-offset:3px}
+.blink .lamp{animation:b 3.4s infinite}
+@keyframes b{0%,30%,52%,66%,100%{opacity:1}40%,46%,58%,62%,75%,90%{opacity:.25}}
+.street{height:34px;background:#fff6f0;margin:0 -100vw}
+main{overflow:clip}
+@media(max-width:760px){main{display:flex;flex-direction:column;padding:0 18px}.say{display:contents}h1{padding-top:26px}.intro{margin:8px 0 14px;z-index:3}.hours{z-index:4}.house{padding-top:62px;order:5;width:100%;align-self:auto}.wall{gap:18px 6%;padding:20px 6% 26px}
+#card{position:sticky;bottom:10px;order:6;z-index:5;margin:14px 0 10px;min-height:178px;font-size:16px;padding:16px 18px;box-shadow:0 4px 24px #0006}#cat{order:7;padding:0 0 20px;z-index:4;color:#fff}}
+@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style></head><body>
+<main id="m" data-h="0"><canvas id="snow" aria-hidden="true"></canvas>
+<div class="say"><h1>The small hours</h1>
+<p class="intro">One building, one snowy night. Pick an hour, then look in a window.</p>
+<div class="hours" id="hours" role="group" aria-label="Hour"></div>
+<div id="card" aria-live="polite"></div>
+<p id="cat"></p></div>
+<div class="house"><div class="roof"></div><div class="wall" id="wall"></div><div class="street"></div></div>
+</main>
+<script>{
+const H=['9 PM','Midnight','3 AM','6 AM'],CAT=['3B','4C','1C','2A'];
+// n: apartment, who, l: wall colour for each hour (- is dark), p: props for each hour, s: the four moments
+const F=[
+{n:'4A',w:'Ines, retired lighthouse keeper',l:'bbbd',p:['scope me','lamp me','bed','lamp me'],s:[
+"Ines kept a lighthouse for thirty-one years. She still can't sit in a room at night without checking whether anyone is out there.",
+"Someone on the second floor is flashing a torch at the snow. Ines reads it without meaning to: H, E, L, O. One L short. She reaches for the lamp switch.",
+"Asleep, for the first time in weeks, before the end of the watch. Somebody else had it.",
+"She sends one last signal downstairs. It means what it always meant: still here, all well, good morning."]},
+{n:'4B',w:'Odile, eleven days into the trumpet',l:'rr-r',p:['horn','horn','case','horn'],s:[
+"She has the first six notes of Silent Night. The seventh comes out as a goose.",
+"She has moved into the wardrobe, to be considerate. It now sounds like a goose in a wardrobe.",
+"The trumpet sleeps in its case. Odile lies awake, fingering the seventh note on her own collarbone.",
+"There's paper under the door. She expects a complaint. It's a fingering chart, in pencil, with the seventh note circled: “Less air. More nerve.”"]},
+{n:'4C',w:'Nobody. To let since August',l:'-m--',p:['plant','plant boxes','plant','plant boxes'],s:[
+"No furniture and no curtains. One fern on the sill, in astonishing health for a fern that lives alone.",
+"The light's on. A watering can stands on the floor, and the super is telling the fern about her day.",
+"Dark again. The fern has been turned a quarter, so it grows evenly.",
+"Two boxes by the door that weren't there yesterday. One is labelled KITCHEN. The other is labelled NOT KITCHEN."]},
+{n:'3A',w:'Tomasz, night nurse',l:'b--b',p:['coat me','tree','tree','me mug'],s:[
+"He's looking for his other shoe. His shift starts at ten and the shoe has known this all day.",
+"Empty. He left the tree lights on so that the flat wouldn't look like nobody loves it.",
+"Across town he is holding the hand of someone who asked what snow was doing. “Taking its time,” he told them.",
+"Home. There's a warm loaf on his doormat and he eats the end of it standing up, in one shoe."]},
+{n:'3B',w:'Mr. Pruitt, directly below the trumpet',l:'bb-b',p:['desk me','desk me','bed','me mug'],s:[
+"“To whom it may concern,” he writes. “It is the SAME SIX NOTES.” A cat that isn't his sits on the envelope. He is allergic. He doesn't move it.",
+"Draft four. He has crossed out “racket” and written “embouchure”. He conducted the city youth orchestra for twenty-six years and has told no one here.",
+"He got up once, climbed one flight in his socks, and came back without the envelope.",
+"Upstairs: six notes, a pause, then the seventh. Mr. Pruitt puts down his tea and brings in the strings."]},
+{n:'3C',w:'Dev and Lou, dividing the books',l:'rrb-',p:['shelf two','boxes two','sofa two','sofa'],s:[
+"Two piles, his and hers. It has gone politely so far, which is the worst sign.",
+"They've found a book neither will claim. Inside, in both their handwritings, is a list: PLACES WE'LL GO WHEN THE LIFT WORKS.",
+"The piles have become one pile and they're sitting on it. Nobody has decided anything. Somebody has made toast.",
+"Asleep on the sofa, coats for blankets. On the list, under Lisbon, a new line: “Talk more. Start with Tuesday.”"]},
+{n:'2A',w:'Mrs. Okafor, owner of Gravy (disputed)',l:'bb-b',p:['me lamp','me dish','dish','me tree'],s:[
+"She's rattling a tin of sardines at the open window. Gravy is a large grey cat with several other arrangements in the building.",
+"She has set out the good dish, the one for guests, because standards are how you get people to come back.",
+"She left the window open exactly one cat wide. There's a little snow on the carpet.",
+"Gravy is home and smells of bread, rosin and someone else's fern. “And where have YOU been,” says Mrs. Okafor, delighted."]},
+{n:'2B',w:'Wen, translator, one word short',l:'mmm-',p:['desk me','desk me','me mug','desk'],s:[
+"The novel is finished except for one word on the last page. In the original it means the comfort of hearing other people through a wall.",
+"Wen has tried “company”, “murmur” and “home”. Upstairs, a goose falls down a flight of stairs, musically.",
+"Wen stops typing and listens: pipes, a kettle, a cat landing, someone laughing and shushing themselves.",
+"The laptop's shut. The last page has a word on it now. It's “neighbours”, and it was the plainest one all along."]},
+{n:'2C',w:'Juniper, eight, not asleep',l:'b--r',p:['kid tree','kid torch','bed','kid tree'],s:[
+"She has negotiated bedtime from eight to nine and regards this as the opening position.",
+"She has a torch and a library book about Morse code. She sends HELO to the whole dark world. From two floors up, the world answers.",
+"Asleep mid-message, torch still on under the blanket. The last thing she sent was WHO R U. The last thing she got was KEEPER.",
+"She tells her dad that there's a lighthouse on the fourth floor. He says that's nice. She'll be going up to see it after breakfast."]},
+{n:'1A',w:'Hal, mender of small things',l:'mm-m',p:['shelf me','desk me','shelf','shelf me'],s:[
+"Clocks, music boxes, a snow globe with a leak. A sign in the window says BACK IN 5 MINUTES. It has been up since 2009.",
+"He's working on something for 3C. They dropped it off separately, a week apart, each asking him not to tell the other.",
+"Every clock in the dark shop agrees on the time but one. He keeps that one slow, on purpose, for anyone running late.",
+"The snow globe's mended. Inside is a tiny building with twelve windows. He holds it up to the street and checks his work."]},
+{n:'1B',w:'Rosa, the super',l:'b-bb',p:['me tools','coat','me tools','me mug'],s:[
+"Forty-one messages about the lift. She has replied to all of them with the same drawing of a staircase.",
+"Out. Her keys are gone from the hook, and so is the small watering can.",
+"She can't sleep, so she's fixing the lift. The old tenant in 4C used to hold the flashlight. Tonight she holds it in her teeth and tells the fern about it later.",
+"Ding. In the lobby, for the first time since August, the doors slide open. She rides it to four and back, just to hear it say so."]},
+{n:'1C',w:'Bettina, baker',l:'--rr',p:['bed','bed','oven me','oven loaves'],s:[
+"In bed since seven. Bakers live in a slightly different country, where it is already tomorrow.",
+"Her alarm goes off in two hours. She's dreaming about a very large, very forgiving loaf.",
+"Flour to the elbows. She has made twelve loaves too many, as she does every year. There's a grey cat in front of the oven, supervising.",
+"The twelve extra loaves are gone, one to each doormat, even 4C's. The whole stairwell smells like being forgiven."]}];
+const W={b:'#ffd58c',r:'#ff9c86',m:'#a9dcc3',d:'#ffe6c4','-':'#2c1c38'},D='#3b1a2f';
+const body=(x,y,s,c)=>`<g transform="translate(${x} ${y}) scale(${s})" fill="${c}"><circle cy="-44" r="11"/><path d="M-19 0v-14q0-16 19-16t19 16V0z"/></g>`;
+const P={
+me:c=>body(37,120,1.25,c),kid:c=>body(42,120,.9,c)+`<path d="M34 76l8-13 8 13z" fill="#e5533f"/>`,
+two:c=>body(30,112,1.05,c)+body(66,112,1,'#7a2c45'),
+horn:c=>body(32,120,1.25,c)+`<g fill="none" stroke="#c9701c" stroke-width="4"><path d="M42 68h30M50 68v9h16v-9"/></g><path d="M70 68q10-1 17-10v20q-7-9-17-10z" fill="#c9701c"/>`,
+case:()=>`<rect x="26" y="98" width="50" height="16" rx="6" fill="#6a4259"/><path d="M44 98v-5h14v5" fill="none" stroke="#6a4259" stroke-width="3"/>`,
+scope:()=>`<path d="M56 74l30-18 5 8-30 18zM70 78l-9 42M70 78l12 42" fill="#a34a3c" stroke="#a34a3c" stroke-width="3"/>`,
+lamp:()=>`<path d="M78 120V72" stroke="#7a3a3f" stroke-width="3"/><path class="lamp" d="M66 74l6-20h12l6 20z" fill="#fffbe8"/>`,
+torch:()=>`<path class="lamp" d="M58 92L100 60v54z" fill="#fff3b8"/><rect x="48" y="89" width="13" height="7" fill="#c9701c"/>`,
+bed:(c,o)=>`<rect x="8" y="84" width="6" height="36" fill="${o?'#5b3a5e':'#8a4a4a'}"/><rect x="12" y="96" width="82" height="24" rx="7" fill="${o?'#5a4372':'#d9634f'}"/><circle cx="26" cy="93" r="8" fill="${o?'#7a5a86':c}"/>`,
+plant:(c,o)=>`<g fill="none" stroke="${o?'#4f8068':'#2f7a56'}" stroke-width="4" stroke-linecap="round"><path d="M70 100Q66 70 46 72M70 100Q70 62 60 54M70 100Q72 64 84 56M70 100Q76 74 94 76"/></g><path d="M58 100h25l-4 20H62z" fill="#c8553d"/>`,
+boxes:()=>`<rect x="8" y="94" width="32" height="26" fill="#b87848"/><rect x="13" y="72" width="25" height="22" fill="#cf9058"/><path d="M24 94v26M25 72v22" stroke="#8f5733" stroke-width="3"/>`,
+coat:()=>`<path d="M30 34h46" stroke="#7a3a3f" stroke-width="4"/><path d="M42 36q8-6 16 0l7 48H36z" fill="#a5405a"/><path d="M72 112h16v8H64q0-5 8-8z" fill="${D}"/>`,
+tree:()=>`<path d="M74 44l20 34H54zM74 62l24 48H50z" fill="#2f7a56"/><rect x="70" y="110" width="8" height="10" fill="#7a4a3a"/><g class="lights"><circle cx="70" cy="70" r="3" fill="#ffe37a"/><circle cx="82" cy="84" r="3" fill="#ff8f70"/><circle cx="66" cy="96" r="3" fill="#fff"/><circle cx="74" cy="43" r="5" fill="#ffe37a"/></g>`,
+desk:(c,o)=>`<path d="M44 96h52v5H44zM88 100h5v20h-5z" fill="#8a4037"/><path d="M62 96l3-17h22l-3 17z" fill="${o?'#4b3458':'#fff6ea'}"/>`,
+mug:()=>`<rect x="66" y="84" width="16" height="16" rx="3" fill="#fff6ea"/><path d="M82 88q8 3 0 9M71 78q-4-6 0-11M78 78q-4-6 0-11" fill="none" stroke="#fff6ea" stroke-width="3"/><rect x="58" y="100" width="42" height="5" fill="#8a4037"/>`,
+shelf:(c,o)=>`<path d="M8 40h84M56 74h36" stroke="${o?'#5b3a5e':'#8a4037'}" stroke-width="4"/>`+[14,24,33,60,71,82].map((x,i)=>i%3==1?`<circle cx="${x+4}" cy="29" r="8" fill="${o?'#6d5080':'#fff6ea'}"/><path d="M${x+4} 24v5h4" stroke="${D}" stroke-width="2" fill="none"/>`:`<rect x="${x}" y="${18+i}" width="8" height="${20-i}" fill="${o?'#54406a':['#c8553d','','#2f7a56','#a5405a'][i]||'#c9701c'}"/>`).join('')+`<rect x="64" y="56" width="10" height="16" fill="${o?'#54406a':'#c9701c'}"/>`,
+sofa:(c,o)=>`<rect x="6" y="92" width="88" height="28" rx="9" fill="${o?'#54406a':'#5f8f86'}"/>`+(o?`<circle cx="26" cy="88" r="8" fill="#7a5a86"/><circle cx="72" cy="88" r="8" fill="#7a5a86"/>`:''),
+dish:()=>`<path d="M62 108h28l-5 10H67z" fill="#e7eef5"/>`,
+tools:()=>`<rect x="62" y="100" width="32" height="20" rx="3" fill="#c8402f"/><path d="M70 100v-7h16v7" fill="none" stroke="#c8402f" stroke-width="4"/>`,
+oven:()=>`<rect x="56" y="64" width="42" height="56" fill="#8f3040"/><rect x="62" y="80" width="30" height="24" rx="3" fill="#ffe08a"/><circle cx="66" cy="72" r="2.5" fill="#fff"/><circle cx="76" cy="72" r="2.5" fill="#fff"/>`,
+loaves:()=>[10,30,20].map((x,i)=>`<ellipse cx="${x+10}" cy="${i<2?112:99}" rx="13" ry="8" fill="#b5652b"/>`).join('')};
+const cat=(x,o)=>`<g transform="translate(${x} 120)" fill="${o?'#b9b0c4':'#6e6a7c'}"><path d="M-13 0Q-14-22 0-23T13 0z"/><circle cy="-27" r="9"/><path d="M-9-29l1-12 7 6zM9-29l-1-12-7 6z"/><path d="M11-3q14 0 9-14" fill="none" stroke="${o?'#b9b0c4':'#6e6a7c'}" stroke-width="4" stroke-linecap="round"/><circle cx="-3.5" cy="-28" r="1.7" fill="#ffe37a"/><circle cx="3.5" cy="-28" r="1.7" fill="#ffe37a"/></g>`;
+const $=i=>document.getElementById(i);
+let st={h:0,a:null,f:[]};
+function pic(f,h){const o=f.l[h]=='-',bg=W[f.l[h]];
+ return `<svg viewBox="0 0 100 120" aria-hidden="true"><rect width="100" height="120" fill="${bg}"/>${o?'':`<circle cx="60" cy="40" r="52" fill="#fff" opacity=".17"/>`}${f.p[h].split(' ').map(k=>P[k](D,o)).join('')}${CAT[h]==f.n?cat(f.n=='4C'?48:f.n=='1C'?47:f.n=='3B'?78:62,o):''}<path d="M50 0v120M0 50h100" stroke="var(--edge)" stroke-width="3"/><path d="M0 0h13q-1 60-13 74zM100 0H87q1 60 13 74z" fill="${o?'#46305a':'#fff6ea'}" opacity=".75"/></svg>`}
+function draw(){const {h,a}=st;$('m').dataset.h=h;
+ $('hours').innerHTML=H.map((t,i)=>`<button id="h${i}" aria-pressed="${i==h}">${t}</button>`).join('');
+ $('wall').innerHTML=F.map((f,i)=>`<button class="win${h==1&&(f.n=='4A'||f.n=='2C')?' blink':''}" id="w${i}" aria-pressed="${i===a}" aria-label="Apartment ${f.n}, ${f.w}">${pic(f,h)}</button>`).join('');
+ text()}
+function text(){const {h,a,f}=st,c=$('card'),x=a==null?null:F[a];c.innerHTML='<h2></h2><p></p>';
+ c.children[0].textContent=x?`${x.n}. ${x.w}`:'Twelve windows, some of them awake';
+ c.children[1].textContent=x?x.s[h]:"Stay with one window as the hours pass, or wander. The neighbours know more about each other than they let on.";
+ $('cat').textContent=f.length==4?"You found Gravy at every hour. Gravy would like it known that nobody was lost.":f.length?`Gravy the cat: found at ${f.length} of 4 hours.`:"A grey cat named Gravy is in a different window each hour.";}
+$('hours').onclick=e=>{const b=e.target.closest('button');if(b){st.h=+b.id[1];draw();$(b.id).focus()}};
+$('wall').onclick=e=>{const b=e.target.closest('button');if(!b)return;st.a=+b.id.slice(1);
+ if(CAT[st.h]==F[st.a].n&&!st.f.includes(st.h))st.f.push(st.h);
+ for(const w of $('wall').children)w.setAttribute('aria-pressed',w==b);text()};
+const start=d=>{if(d&&d.f)st=d;draw()};
+window.claude?.hot?.snapshot?.(()=>st);
+if(window.claude?.hot?.ready)window.claude.hot.ready(start);else start(window.claude?.hot?.data);
+const cv=$('snow'),g=cv.getContext('2d'),still=matchMedia('(prefers-reduced-motion:reduce)').matches;
+const fl=Array.from({length:110},()=>({x:Math.random(),y:Math.random(),r:1+Math.random()*2.2,p:Math.random()*6}));
+const size=()=>{cv.width=cv.clientWidth;cv.height=cv.clientHeight;if(still)paint(0)};
+function paint(t){g.clearRect(0,0,cv.width,cv.height);g.fillStyle='#fff';
+ for(const s of fl){if(!still){s.y+=s.r*.3/cv.height;if(s.y>1)s.y=0}g.globalAlpha=.3+s.r*.17;g.beginPath();g.arc(s.x*cv.width+Math.sin(t/1800+s.p)*9,s.y*cv.height,s.r,0,7);g.fill()}
+ if(!still)requestAnimationFrame(paint)}
+const ro=new ResizeObserver(size);ro.observe(cv);if(!still)requestAnimationFrame(paint);
+}</script></body></html>

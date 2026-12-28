@@ -1,0 +1,512 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>The Ocean</title>
+<meta name="claude:search" content="A quiet sea to leave open full screen. It is a dark, slow, heavy water under a wide sky whose colors follow the hour. It does not explain itself. Also an ambient sea, a generative seascape or a slow screen companion.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<style>
+:root{color-scheme:dark}
+html,body{height:100%;margin:0;overflow:hidden;background:linear-gradient(#6d7f8e,#d9b3a5 14%,#123640 15%,#081d24)}
+canvas{position:fixed;inset:0;width:100%;height:100%;display:block;touch-action:none}
+button{position:fixed;left:50%;bottom:max(20px,env(safe-area-inset-bottom));transform:translateX(-50%);font:16px/1 system-ui,sans-serif;color:#f4efe6;background:rgba(6,22,28,.7);border:1px solid rgba(244,239,230,.35);border-radius:99px;min-height:44px;padding:0 20px;cursor:pointer;transition:opacity .6s}
+button:hover{background:rgba(30,56,64,.9)}
+button:focus-visible{outline:2px solid #f4efe6;outline-offset:3px}
+.idle{cursor:none}
+.idle button:not(:focus-visible){opacity:0;pointer-events:none}
+</style>
+</head>
+<body>
+<canvas id="c" role="img" aria-label="The sea"></canvas>
+<button id="full">Full screen</button>
+
+<script type="x-shader" id="seaV">#version 300 es
+precision highp float;
+in vec2 a;               // across -1..1, down the screen 0..1
+uniform vec4 V;          // aspect, focal length, sine and cosine of the camera's tilt
+uniform float Y;         // camera height
+uniform vec4 G;          // the patch of sea the page keeps track of: x, z, width, depth
+uniform vec2 Z;          // nearest and farthest z
+uniform float T;
+uniform sampler2D A, B;
+out vec3 P;
+out vec2 uv;
+vec3 swell(vec2 p);
+void main(){
+  float y = mix(-1.25, Z.y, a.y);                       // evenly spaced on the screen
+  float z = Y*(V.y*V.w + y*V.z)/(V.y*V.z - y*V.w);
+  vec2 p = vec2(a.x*1.1*(z*V.w + Y*V.z)*V.x/V.y, z);
+  uv = (p - G.xy)/G.zw;
+  float m = texture(B, uv).r;
+  P = vec3(p.x, texture(A, uv).r + swell(p).x*(1. - m), p.y);
+  vec3 q = vec3(P.x, P.y - Y, P.z);
+  float f = q.z*V.w - q.y*V.z, u = q.y*V.w + q.z*V.z;
+  gl_Position = vec4(q.x*V.y/V.x, u*V.y, f*(1. - .004) - 2., f);
+}
+</script>
+<script type="x-shader" id="seaF">#version 300 es
+precision highp float;
+in vec3 P;
+in vec2 uv;
+uniform vec4 V, G, Q[2];     // Q: where the water is lying still (x, z, radius, how much)
+uniform float Y, T;
+uniform vec3 S1, S2, D, L, C, E;   // sky above, sky low, deep water, light direction, light color, pale matter
+uniform sampler2D A, B;
+out vec4 o;
+vec3 swell(vec2 p);
+vec3 sky(vec3 d){
+  float e = max(d.y, 0.);
+  vec3 c = mix(S2, S1, 1. - exp(-e*5.));
+  vec2 g = vec2(d.x + .42, e*2.2);
+  return mix(c, C*1.04, .6*exp(-dot(g, g)*7.));
+}
+void main(){
+  vec3 eye = vec3(0., Y, 0.), d = P - eye; float far = length(d); d /= far;
+  vec4 t = texture(A, uv), b = texture(B, uv);
+  float m = b.r, sh = b.g, foam = b.b, still = 0.;
+  for (int i = 0; i < 2; i++) still = max(still, Q[i].w*(1. - smoothstep(.55, 1., length((P.xz - Q[i].xy)*vec2(1., .8))/Q[i].z)));
+  vec2 s = swell(P.xz).yz*(1. - still*.93);
+  // skin: a slow fine grain on the water that fades with distance
+  vec2 p = P.xz; float near = exp(-far*.055)*(1. - still)*(1. - m);
+  s += near*.05*vec2(cos(p.x*3.1 + p.y*1.7 + T*.9 + 1.6*sin(p.y*1.3 - T*.3)), cos(p.y*4.3 - p.x*1.9 - T*.8 + 1.7*sin(p.x*1.1 + T*.25)));
+  s += near*near*.05*vec2(cos(p.x*8.3 - p.y*5.1 + T*1.5 + 2.*sin(p.y*2.7)), cos(p.y*9.7 + p.x*4.7 - T*1.3 + 2.*sin(p.x*2.3)));
+  vec3 n = normalize(vec3(-t.g - s.x*(1. - m), 1., -t.b - s.y*(1. - m)));
+  // water
+  vec3 r = reflect(d, n); r.y = abs(r.y);
+  float fr = .03 + .97*pow(1. - max(dot(-d, n), 0.), 4.2);
+  vec3 w = D*(.75 + .55*clamp(dot(n, L), 0., 1.)) + D*.9*smoothstep(.0, .9, t.a);   // shallows are lighter
+  w = mix(w, sky(r)*.92, min(1., fr*.86 + still*.1));
+  w += C*pow(max(dot(r, L), 0.), 60.)*.22*(1. - sh*.8);
+  w *= 1. - .42*sh;
+  // what has been built
+  float dif = clamp(dot(n, L)*1.15 + .12, 0., 1.)*(1. - .8*sh);
+  vec3 pale = mix(C, vec3(dot(C, vec3(.33))), .6);
+  float turn = dot(n, -d)*1.1 + t.a*.22 + p.x*.04;                              // a shell's shifting color
+  vec3 g = E*(pale*dif*.92 + mix(S1, S2, .25)*(.4 + .2*n.y) + D*.3)*(1. + .06*cos(6.283*(turn + vec3(0., .33, .67))));
+  float k = t.a/.15, fw = max(fwidth(k), 1e-4);            // strata, one line for each layer laid down
+  float line = (1. - smoothstep(fw*.4, fw*1.6, abs(fract(k + .5) - .5)))*(1. - smoothstep(.2, .6, fw))*smoothstep(.1, .5, length(t.gb));
+  g *= 1. - .17*line;
+  g = mix(g*.55 + D*.35, g, smoothstep(.16, .42, t.a));     // wet near the waterline
+  vec3 c = mix(w, g, m);
+  // foam: threads, not froth
+  float th = .5 + .5*sin(p.x*8.3 + 2.4*sin(p.y*3.1 + T*.35) + 1.7*sin(p.x*2.2 - T*.2))*sin(p.y*9.1 + 2.1*sin(p.x*2.9 - T*.3));
+  float f = clamp(foam*1.5 - th*.55, 0., 1.);
+  c = mix(c, E*(pale*.7 + S2*.3)*(1. - .35*sh), f*.85*(1. - m*.7));
+  c = mix(sky(vec3(d.x, 0., d.z)), c, exp(-pow(max(P.z - 14., 0.)/95., 1.3)));
+  c += (fract(52.9829189*fract(dot(gl_FragCoord.xy, vec2(.06711056, .00583715)))) - .5)/160.;
+  o = vec4(c, 1.);
+}
+</script>
+<script type="x-shader" id="skyV">#version 300 es
+in vec2 a; out vec2 q; void main(){ q = vec2(a.x, a.y*2. - 1.); gl_Position = vec4(q, .9999, 1.); }
+</script>
+<script type="x-shader" id="skyF">#version 300 es
+precision highp float;
+in vec2 q; uniform vec4 V; uniform vec3 S1, S2, C; out vec4 o;
+vec3 sky(vec3 d){
+  float e = max(d.y, 0.);
+  vec3 c = mix(S2, S1, 1. - exp(-e*5.));
+  vec2 g = vec2(d.x + .42, e*2.2);
+  return mix(c, C*1.04, .6*exp(-dot(g, g)*7.));
+}
+void main(){
+  vec3 d = normalize(vec3(q.x*V.x, q.y*V.w - V.y*V.z, q.y*V.z + V.y*V.w));
+  o = vec4(sky(d) + (fract(52.9829189*fract(dot(gl_FragCoord.xy, vec2(.06711056, .00583715)))) - .5)/160., 1.);
+}
+</script>
+<script type="x-shader" id="swell">
+uniform float M;   // how lively the swell is
+vec3 swell(vec2 p){   // height, then its slope in x and z
+  vec3 r = vec3(0.); float far = exp(-p.y*.012);
+  vec4 w[4];
+  w[0] = vec4(.13, .31, .55, .16); w[1] = vec4(-.27, .42, .71, .10); w[2] = vec4(.62, .38, .93, .05); w[3] = vec4(-.71, .83, 1.25, .028);
+  for (int i = 0; i < 4; i++) { float h = dot(w[i].xy, p) + w[i].z*T + float(i)*2.1; r += w[i].w*M*far*vec3(sin(h), cos(h)*w[i].xy); }
+  return r;
+}
+</script>
+
+<script>
+{
+const $ = i => document.getElementById(i), cv = $('c'), KEY = 'the-ocean-1';
+const {min, max, abs, hypot, exp, floor, round, PI, random} = Math, clamp = (x, a = 0, b = 1) => min(b, max(a, x)), mix = (a, b, f) => a + (b - a)*f;
+const calm = matchMedia('(prefers-reduced-motion: reduce)');
+const PACE = 1;                     // raise it to see hours go by in minutes
+
+// ======== The patch of sea: a grid of cells, X across and Z away from you ========
+const NX = 448, NZ = 280, N = NX*NZ, CELL = .1875, X0 = -42, Z0 = 4;
+const h = new Float32Array(N), v = new Float32Array(N);        // moving water: height and speed
+const goal = new Float32Array(N), land = new Float32Array(N);  // what stands here: where it is heading, and now
+const foam = new Float32Array(N), matter = new Float32Array(N), shade = new Float32Array(N);
+const texA = new Float32Array(N*4), texB = new Uint8Array(N*4);
+const cell = (x, z) => [(x - X0)/CELL - .5, (z - Z0)/CELL - .5];
+
+// Add a soft bump to a grid, in world units.
+function dab(g, x, z, r, amount, top = 1e9) {
+  if (g === h && calm.matches) return;
+  const [cx, cz] = cell(x, z), q = r/CELL, R = q*2.2;
+  for (let j = max(2, floor(cz - R)); j <= min(NZ - 3, cz + R); j++) for (let i = max(2, floor(cx - R)); i <= min(NX - 3, cx + R); i++)
+    g[j*NX + i] = min(top, g[j*NX + i] + amount*exp(-((i - cx)**2 + (j - cz)**2)/(q*q)));
+}
+
+// The water: each cell is pulled toward the average of its four neighbors.
+function water() {
+  for (let j = 1; j < NZ - 1; j++) for (let i = 1, k = j*NX + 1; i < NX - 1; i++, k++)
+    v[k] = (v[k] + ((h[k - 1] + h[k + 1] + h[k - NX] + h[k + NX])*.25 - h[k])*.8)*.991*(1 - matter[k]*.3);
+  for (let k = 0; k < N; k++) h[k] += v[k];
+  for (let e = 0; e < 14; e++) { const f = .86 + e*.01;   // the edges swallow waves
+    for (let i = 0; i < NX; i++) { h[e*NX + i] *= f; h[(NZ - 1 - e)*NX + i] *= f; }
+    for (let j = 0; j < NZ; j++) { h[j*NX + e] *= f; h[j*NX + NX - 1 - e] *= f; } }
+}
+
+// ======== The eye: where you are looking from, and how a point on the screen lands on the water ========
+let W, H, view;
+function look() {
+  const A = W/H, F = A < 1 ? mix(1.35, 2.35, clamp((A - .45)/.55)) : 2.35, tan = .8/F, c = 1/Math.sqrt(1 + tan*tan);
+  view = {A, F, s: tan*c, c, Y: 8.4};
+}
+function touch(sx, sy) {     // screen 0..1 to water x, z
+  const y = min(1 - 2*sy, .52), {A, F, s, c, Y} = view, z = Y*(F*c + y*s)/(F*s - y*c);
+  const depth = z*c + Y*s;
+  return [(2*sx - 1)*A*depth/F, z];
+}
+const reach = z => (z*view.c + view.Y*view.s)*view.A/view.F;   // half the width in view at z
+
+// ======== What it remembers ========
+let mind = {habits: [], places: [], ways: [], works: [], when: 0, burst: 4, tempo: 1, seen: 0, next: 1};
+const fresh = JSON.stringify(mind);
+function load() {
+  try {
+    if (location.hash === '#new') { localStorage.removeItem(KEY); history.replaceState(null, '', location.pathname + location.search); }
+    const m = JSON.parse(localStorage.getItem(KEY) || 'null');
+    if (m && Array.isArray(m.habits) && Array.isArray(m.works)) mind = {...JSON.parse(fresh), ...m};
+  } catch (e) {}
+}
+function save() {
+  mind.when = Date.now();
+  try { localStorage.setItem(KEY, JSON.stringify(mind, (k, x) => typeof x === 'number' && k !== 'when' ? round(x*1000)/1000 : k[0] === '_' ? undefined : x)); } catch (e) {}
+}
+
+// A movement, reduced to 32 evenly spaced points and how slowly you went at each.
+function resample(pts, n = 32) {
+  let len = 0; const at = [0];
+  for (let i = 1; i < pts.length; i++) at.push(len += hypot(pts[i][0] - pts[i - 1][0], pts[i][1] - pts[i - 1][1]));
+  const line = [], slow = []; let j = 1;
+  for (let i = 0; i < n; i++) {
+    const s = len*i/(n - 1); while (j < pts.length - 1 && at[j] < s) j++;
+    const f = clamp((s - at[j - 1])/(at[j] - at[j - 1] || 1)), a = pts[j - 1], b = pts[j];
+    line.push([mix(a[0], b[0], f), mix(a[1], b[1], f)]);
+    slow.push((b[2] - a[2])/(at[j] - at[j - 1] || 1e-3));
+  }
+  const s = slow.map((_, i) => { let t = 0, c = 0; for (let k = -2; k <= 2; k++) if (slow[i + k] !== undefined) { t += slow[i + k]; c++; } return t/c; });
+  const lo = min(...s), hi = [...s].sort((a, b) => a - b)[floor(n*.9)];
+  return {line, slow: s.map(x => clamp((x - lo)/(hi - lo || 1))), len};
+}
+function normal(line) {     // centered, size 1; also how much it turns
+  const n = line.length, cx = line.reduce((t, p) => t + p[0], 0)/n, cy = line.reduce((t, p) => t + p[1], 0)/n;
+  const r = Math.sqrt(line.reduce((t, p) => t + (p[0] - cx)**2 + (p[1] - cy)**2, 0)/n) || 1;
+  const s = line.map(p => [(p[0] - cx)/r, (p[1] - cy)/r]);
+  let turn = 0, net = 0;
+  for (let i = 3; i < n - 1; i += 2) { const a = s[i - 2], b = s[i], c = s[min(n - 1, i + 2)];
+    const t = Math.atan2((b[0] - a[0])*(c[1] - b[1]) - (b[1] - a[1])*(c[0] - b[0]), (b[0] - a[0])*(c[0] - b[0]) + (b[1] - a[1])*(c[1] - b[1])); turn += abs(t); net += t; }
+  return {s, r, turn, net};
+}
+const apart = (a, b) => a.reduce((t, p, i) => t + hypot(p[0] - b[i][0], p[1] - b[i][1]), 0)/a.length;
+
+function learn(pts) {       // pts: [x, y, seconds], in screen heights
+  const {line, slow, len} = resample(pts); if (len < .09) return;
+  const q = normal(line), time = pts[pts.length - 1][2] - pts[0][2];
+  mind.tempo = mix(mind.tempo, clamp(time, .2, 4), .06); mind.seen++;
+  let best = null, near = .42;
+  for (const g of mind.habits) { const d = apart(g.s, q.s); if (d < near) { near = d; best = g; } }
+  if (best) {
+    const w = 1/min(best.n + 1, 9); best.n++;
+    best.s = best.s.map((p, i) => [mix(p[0], q.s[i][0], w), mix(p[1], q.s[i][1], w)]);
+    best.slow = best.slow.map((x, i) => mix(x, slow[i], w)); best.r = mix(best.r, q.r, w); best.turn = mix(best.turn, q.turn, w); best.net = mix(best.net, q.net, w); best.fold = mix(best.fold, mind.burst, w);
+  } else {
+    if (mind.habits.length > 23) { for (const g of mind.habits) g.n *= .93; mind.habits.splice(mind.habits.indexOf([...mind.habits].sort((a, b) => a.n - b.n)[0]), 1); }
+    mind.habits.push({id: mind.next++, n: 1, used: 0, s: q.s, slow, r: q.r, turn: q.turn, net: q.net, fold: mind.burst});
+  }
+  echoes.push({pts, len, due: clock + 13 + random()*12}); if (echoes.length > 9) echoes.shift();
+}
+
+// Places you come to rest, and which one you tend to go to next.
+let here = null, there = null, route = [];
+function rest(sx, sy) {
+  let p = null, d0 = .13;
+  for (const q of mind.places) { const d = hypot((q.x - sx)*view.A, q.y - sy); if (d < d0) { d0 = d; p = q; } }
+  if (p) { p.n++; p.x = mix(p.x, sx, .12); p.y = mix(p.y, sy, .12); }
+  else {
+    if (mind.places.length > 9) { const old = [...mind.places].sort((a, b) => a.n - b.n)[0]; for (const q of mind.places) q.n *= .9; mind.places.splice(mind.places.indexOf(old), 1); mind.ways = mind.ways.filter(w => w.a !== old.id && w.b !== old.id); }
+    mind.places.push(p = {id: mind.next++, x: sx, y: sy, n: 1});
+  }
+  if (here && here !== p) {
+    let w = mind.ways.find(w => w.a === here.id && w.b === p.id);
+    if (!w) { mind.ways.push(w = {a: here.id, b: p.id, n: 0}); if (mind.ways.length > 40) mind.ways.shift(); }
+    w.n++;
+    if (route.length > 5) { const r = resample(route, 24).line.map(q => touch(q[0]/view.A, q[1])); w.path = w.path ? w.path.map((q, i) => [mix(q[0], r[i][0], .3), mix(q[1], r[i][1], .3)]) : r; }
+  }
+  here = p; route = [];
+  const out = mind.ways.filter(w => w.a === p.id), all = out.reduce((t, w) => t + w.n, 0), top = out.sort((a, b) => b.n - a.n)[0];
+  there = top && top.n > 2 && top.n/all > .4 ? mind.places.find(q => q.id === top.b) : null;
+}
+
+// ======== What it makes ========
+// A work is a list of heads, each following the same line, layer after layer.
+function shape(w) {         // the movement as it will be laid down, before copies: [across, away, how slowly]
+  let s = w.s, bow = 0; const a = s[0], b = s[31], L = hypot(b[0] - a[0], b[1] - a[1]);
+  if (w.turn < 2.2 && L > .5) {       // nearly straight: exaggerate what is yours about it
+    const nx = -(b[1] - a[1])/L, ny = (b[0] - a[0])/L, off = s.map(p => (p[0] - a[0])*nx + (p[1] - a[1])*ny);
+    bow = off.reduce((m, x) => abs(x) > abs(m) ? x : m, 0);
+    const k = clamp(.34*L/(abs(bow) || .001), 1, 9) - 1; s = s.map((p, i) => [p[0] + nx*off[i]*k, p[1] + ny*off[i]*k]);
+  }
+  const loop = w.turn > 4.2;
+  if (!loop) s = s.map(p => [p[0] - s[0][0], p[1] - s[0][1]]);
+  const far = max(...s.map(p => hypot(p[0], p[1]))); 
+  return {loop, hand: (loop ? w.net : bow) < 0 ? -1 : 1, s: s.map((p, i) => [p[0]/far, -p[1]/far, w.slow[i]])};
+}
+function heads(w) {         // where the work is being laid down now, at step w.at
+  if (w.path) { const f = min((w.at % 128)/128*23, 22.99), i = floor(f), p = w.path[i], q = w.path[i + 1]; return [[mix(p[0], q[0], f - i), mix(p[1], q[1], f - i), .34*(1 + floor(w.at/128))/w.layers, .6]]; }
+  const g = w._g || (w._g = shape(w)), layer = floor(w.at/128), f = min((w.at % 128)/128*31, 30.99), i = floor(f), a = g.s[i], b = g.s[i + 1];
+  const x = mix(a[0], b[0], f - i), y = mix(a[1], b[1], f - i), slow = mix(a[2], b[2], f - i), up = (layer + 1)/w.layers;
+  const size = w.size*(g.loop ? 1 - .19*layer : 1 - .07*layer), high = (.25 + .6*up)*(.42 + 2.5*slow*slow*slow)*w.tall, out = [];
+  for (let n = 0; n < w.fold; n++) {
+    const t = n/w.fold*2*PI + g.hand*layer*(g.loop ? .3 : .11) + w.turnBy, c = Math.cos(t), s = Math.sin(t);
+    const [px, py] = g.loop ? [x*.62 + .38, y*.62] : [x + .07, y];
+    out.push([w.x + (px*c - py*s)*size, w.z + (px*s + py*c)*size, high, mix(.6, .3, up)*(.8 + w.size*.05)]);
+  }
+  return out;
+}
+function lay(w) {           // one step of building into the work's own small grid
+  if (!w._f) { const r = (w.path ? 1e3 : w.size + 2.6); let [a, c] = cell(w.x - r, w.z - r), [b, d] = cell(w.x + r, w.z + r);
+    if (w.path) { const X = w.path.map(p => p[0]), Z = w.path.map(p => p[1]); [a, c] = cell(min(...X) - 2, min(...Z) - 2); [b, d] = cell(max(...X) + 2, max(...Z) + 2); }
+    a = clamp(floor(a), 4, NX - 8); b = clamp(floor(b), a + 1, NX - 5); c = clamp(floor(c), 4, NZ - 8); d = clamp(floor(d), c + 1, NZ - 5);
+    w._b = [a, c, b - a, d - c]; w._f = new Float32Array((b - a)*(d - c)); }
+  const [a, c, nx, nz] = w._b, all = heads(w);
+  for (const [x, z, high, r] of all) {
+    const [cx, cz] = cell(x, z), q = r/CELL, R = q*3.6, u = cx - a, t = cz - c;
+    for (let j = max(0, floor(t - R)); j < min(nz, t + R); j++) for (let i = max(0, floor(u - R)); i < min(nx, u + R); i++) {
+      const d = ((i - u)**2 + (j - t)**2)/(q*q), up = high*max(exp(-d), .24*exp(-d*.2)), k = j*nx + i;
+      if (up > w._f[k]) w._f[k] = up;
+    }
+  }
+  w.at++;
+  return all;
+}
+const total = w => w.layers*128;
+
+function site(size) {       // a clear place to build, near where you like to be
+  let best = null, top = -1e9;
+  for (let i = 0; i < 60; i++) {
+    const p = mind.places.length && i % 3 ? mind.places[floor(random()*mind.places.length)] : null;
+    let [x, z] = p ? touch(p.x, p.y) : touch(random(), .3 + random()*.6);
+    if (p) { x += (random() - .5)*size*2.4; z += (random() - .5)*size*2.4; }
+    z = clamp(z, 11 + size, 40); const side = max(0, reach(z - size*.5) - size*.95); x = clamp(x, -side, side);
+    let s = random()*1.5 + (p ? p.n**.5*.5 : 0) - abs(z - 21)*.08;
+    for (const w of mind.works) if (!w.path) s -= max(0, w.size + size + .8 - hypot(w.x - x, w.z - z))*3;
+    if (s > top) { top = s; best = [x, z]; }
+  }
+  return {x: best[0], z: best[1], crowd: top < -3};
+}
+function begin() {
+  // First, the ways you keep going: a low bar along each.
+  const paths = mind.works.filter(w => w.path), way = mind.ways.filter(w => w.path && w.n > 4 && !paths.some(p => p.way === w.a + '-' + w.b || p.way === w.b + '-' + w.a)).sort((a, b) => b.n - a.n)[0];
+  if (way && paths.length > 3 && age(paths[0]) > 30) paths[0].sink = 1;
+  if (way && paths.length < 4 && random() < .4) { mind.works.push({way: way.a + '-' + way.b, path: way.path.map(p => [clamp(p[0], -38, 38), clamp(p[1], 6, 50)]), at: 0, layers: 3, life: 1, born: Date.now()}); return; }
+  const own = mind.habits.filter(g => g.n > 1 || mind.seen > 12); if (!own.length) return;
+  const rank = g => (g.n**.6)*(.5 + min(g.turn, 6)*.16)/(1 + g.used*1.7)*(.8 + random()*.4);
+  let g = own.sort((a, b) => rank(b) - rank(a))[0]; g.used++;
+  // Left alone, it sometimes crosses two movements into one you never made.
+  if (own.length > 2 && clock - moved > 150 && random() < .5) { const o = own[1 + floor(random()*(own.length - 1))];
+    g = {...g, s: g.s.map((p, i) => [mix(p[0], o.s[i][0], .5), mix(p[1], o.s[i][1], .5)]), slow: g.slow.map((x, i) => mix(x, o.slow[i], .5)), turn: (g.turn + o.turn)/2, net: (g.net + o.net)/2}; }
+  const size = min(2.7 + clamp(g.r*9, 0, 3), reach(20)*.55), at = site(size);
+  const standing = mind.works.filter(w => !w.path && !w.sink);
+  if (standing.length > 4 || (at.crowd && standing.length > 1)) { const old = standing.sort((a, b) => a.born - b.born)[0]; if (age(old) > 6) old.sink = 1; return; }
+  mind.works.push({x: at.x, z: at.z, size, s: g.s, slow: g.slow, turn: g.turn, net: g.net, fold: clamp(round(g.fold*1.7), 4, 13), turnBy: random()*6.283, tall: .85 + min(g.n, 20)*.035, layers: 4 + min(3, floor(g.n/3)), at: 0, life: 1, born: Date.now(), old: 0});
+}
+const age = w => w.old/60;  // minutes it has stood while the page was open
+
+// ======== Time passing ========
+let clock = 0, moved = 0, echoes = [], echo = null, lull = 26, tick = 0;
+const swellT = {t: 0}, hush = [[0, 20, 2, 0], [0, 20, 2, 0]];
+
+function pass(dt) {         // dt in seconds, about a thirtieth
+  clock += dt; tick++;
+  listen();
+  // the movement being laid down
+  const now = mind.works.find(w => w.at < total(w));
+  if (now) {
+    now._t = (now._t || 0) + dt*128/clamp(mind.tempo*(now.path ? 9 : 14), 9, 26);
+    let all; while (now._t > 1 && now.at < total(now)) { now._t--; all = lay(now); }
+    if (all) for (const [x, z,, r] of all) { dab(h, x, z, r, .012); dab(foam, x, z, r*.8, .05, 1); }
+    if (now.at >= total(now)) lull = clock + 16 + random()*20;
+  } else if (clock > lull) { begin(); lull = clock + 8; }
+  // saying something back, a while after you said it
+  if (!echo && clock > (echoes.rest || 0)) {
+    const i = echoes.findIndex(e => clock > e.due);
+    if (i >= 0) {
+      const e = echoes.splice(i, 1)[0], t0 = e.pts[0][2], move = mind.seen > 14 ? [(random() - .5)*.5, (random() - .5)*.3] : [0, 0];
+      echo = {pts: e.pts.map(p => [...touch(clamp(p[0]/view.A + move[0], .03, .97), clamp(p[1] + move[1], .27, .95)), (p[2] - t0)*1.7]), t: 0, i: 0};
+    } else if (clock - moved > 60 && mind.habits.length && random() < dt/22) {   // alone, it goes over what it knows
+      const g = mind.habits[floor(random()*mind.habits.length)], x = .25 + random()*.5, y = .4 + random()*.35;
+      echo = {pts: g.s.map((p, i) => [...touch(clamp(x + p[0]*g.r/view.A, .03, .97), clamp(y + p[1]*g.r, .27, .95)), i/31*mind.tempo*2.4]), t: 0, i: 0};
+    }
+  }
+  if (echo) {
+    echo.t += dt; const p = echo.pts; while (echo.i < p.length - 2 && p[echo.i + 1][2] < echo.t) echo.i++;
+    const a = p[echo.i], b = p[echo.i + 1], f = clamp((echo.t - a[2])/(b[2] - a[2] || 1)), x = mix(a[0], b[0], f), z = mix(a[1], b[1], f), px = echo.x ?? x, pz = echo.z ?? z;
+    const n = clamp(floor(hypot(x - px, z - pz)/.3) + 1, 1, 24);
+    for (let k = 1; k <= n; k++) { const X = mix(px, x, k/n), Z = mix(pz, z, k/n), r = .2 + Z*.009; dab(foam, X, Z, r, .4, 1); dab(h, X, Z, r*2.2, .02); }
+    echo.x = x; echo.z = z;
+    if (echo.t > p[p.length - 1][2]) { echo = null; echoes.rest = clock + 7 + random()*9; }
+  }
+  // the water lies flat under a resting hand, and then where the hand is likely to go
+  const [q, r] = hush, resting = still > .5 && clock - moved < 240;
+  if (resting && pointer) { const [x, z] = touch(pointer[0], pointer[1]); if (q[3] < .02) { q[0] = x; q[1] = z; q[2] = .6; } if (hypot(q[0] - x, q[1] - z) > 1) q[3] = max(0, q[3] - dt*1.5); else { q[3] = min(1, q[3] + dt*.35); q[2] = min(1 + z*.13, q[2] + dt*.35); } }
+  else q[3] = max(0, q[3] - dt*.5);
+  if (resting && there && still > 1.6) { const [x, z] = touch(there.x, there.y); if (r[3] < .02) { r[0] = x; r[1] = z; r[2] = .6; } if (hypot(r[0] - x, r[1] - z) > 1) r[3] = max(0, r[3] - dt); else { r[3] = min(1, r[3] + dt*.2); r[2] = min(1 + z*.1, r[2] + dt*.25); } }
+  else r[3] = max(0, r[3] - dt*.16);
+  // standing, sinking
+  for (const w of mind.works) if (w.at >= total(w)) { w.old += dt; if (w.sink) w.life -= dt/150; }
+  if (mind.works.some(w => w.life <= 0)) mind.works = mind.works.filter(w => w.life > 0);
+  if (tick % 4 === 0) settle();
+  const slow = 1 - exp(-dt/2.6), fade = exp(-dt/5);
+  for (let k = 0; k < N; k++) { const d = goal[k] - land[k]; if (d > 1e-4 || d < -1e-4) land[k] += d*slow; foam[k] *= fade; const m = (land[k] - .13)*4.5; matter[k] = m < 0 ? 0 : m > 1 ? 1 : m*m*(3 - 2*m); }
+  if (!calm.matches) { water(); swellT.t += dt*clamp(1.25 - mind.tempo*.2, .6, 1.2); }
+  if (tick % 600 === 0) save();
+}
+function settle() {         // gather every work into one sea floor
+  goal.fill(0);
+  for (const w of mind.works) if (w._f) { const [a, c, nx, nz] = w._b, life = clamp(w.life);
+    for (let j = 0; j < nz; j++) for (let i = 0; i < nx; i++) { const x = w._f[j*nx + i]*life, k = (c + j)*NX + a + i; if (x > goal[k]) goal[k] = x; } }
+  // shade: a low light from the left, so each height hides what is behind it
+  for (let j = 0; j < NZ; j++) for (let i = 1, k = j*NX + 1, s = 0; i < NX; i++, k++) { s = max(land[k - 1], s - CELL*.62); const d = clamp((s - land[k])*4); shade[k] += (d - shade[k])*.35; }
+}
+function wake() {           // coming back: rebuild what stands, worn by the time away
+  const away = mind.when ? max(0, Date.now() - mind.when)/36e5 : 0;
+  for (const w of mind.works) { const at = w.at; w.at = 0; while (w.at < at) lay(w); w.life = max(.45, w.life*exp(-away/140)); if (w.sink) w.life -= away; }
+  mind.works = mind.works.filter(w => w.life > 0);
+  if (away > 5 && mind.habits.length) { moved = -1e3; const n = mind.works.length; begin(); const w = mind.works[n]; if (w) while (w.at < total(w)) lay(w); moved = -1e3; }   // it did not stop when you left
+  settle(); land.set(goal); for (let i = 0; i < 12; i++) settle(); for (let k = 0; k < N; k++) land[k] *= .5;
+}
+
+// ======== Watching the hand ========
+let pointer = null, stroke = [], still = 0, run = 0, lastEnd = -9, rested = false;
+function moveTo(e) {
+  const x = e.clientX/innerWidth, y = e.clientY/innerHeight; if (!view || !(innerWidth && innerHeight)) return;
+  const t = clock, was = pointer; pointer = [x, y];
+  if (was && hypot((x - was[0])*view.A, y - was[1]) < .0015) return;
+  if (was && !stroke.length) stroke.push([was[0]*view.A, was[1], t - .03]);
+  const last = stroke[stroke.length - 1], T = max(t, last ? last[2] + .004 : 0);
+  stroke.push([x*view.A, y, T]); route.push([x*view.A, y, T]); if (route.length > 600) route.splice(0, 300);
+  moved = clock; still = 0; rested = false;
+  if (was && !calm.matches) { const [wx, wz] = touch(x, y); dab(h, wx, wz, .7, -.012); }
+}
+function end() {
+  if (stroke.length > 5) { if (clock - lastEnd < 1.4) run++; else { if (run > 1) mind.burst = mix(mind.burst, clamp(run, 2, 9), .3); run = 1; } lastEnd = clock; learn(stroke); }
+  stroke = [];
+}
+function listen() {
+  still = clock - moved;
+  if (stroke.length && (still > .2 || clock - stroke[0][2] > 4.5)) end();
+  if (pointer && still > .5 && !rested) { rested = true; rest(pointer[0], pointer[1]); }
+}
+addEventListener('pointermove', moveTo);
+addEventListener('pointerdown', e => { if (!view) return; if (e.pointerType !== 'mouse') { stroke = []; pointer = [e.clientX/innerWidth, e.clientY/innerHeight]; route = []; } const [x, z] = touch(e.clientX/innerWidth, e.clientY/innerHeight); dab(h, x, z, .8, -.1); moved = clock; });
+for (const n of ['pointerup', 'pointercancel']) addEventListener(n, e => { if (e.pointerType !== 'mouse') { end(); if (pointer) rest(pointer[0], pointer[1]); pointer = null; } });
+document.documentElement.addEventListener('pointerleave', () => { end(); pointer = null; here = there = null; });
+
+// ======== The colors of the hour ========
+//            sky above  sky low    water      light      pale matter
+const HOURS = [[0, '#0b121d', '#2c3a4b', '#050f16', '#8fa8c4', '#8a97a3'], [5, '#151b30', '#5a4a64', '#07141d', '#a898b8', '#9a96a2'], [6.8, '#4d5475', '#eda99c', '#0c2b33', '#ffc9b0', '#e8d6cc'],
+  [9.5, '#7ea3ae', '#e2dfcd', '#0f434a', '#fff0d6', '#efe7d8'], [14, '#749ca6', '#ebdfc4', '#0f474d', '#ffeccb', '#f0e6d4'], [16.8, '#6d7f8e', '#efb79b', '#0f3a43', '#ffcfa6', '#ecd9c8'],
+  [18.6, '#453c63', '#e08578', '#0c2632', '#f7a78f', '#dcbcb0'], [20.5, '#1a2038', '#6d506c', '#081823', '#b79cba', '#a79ba6'], [24, '#0b121d', '#2c3a4b', '#050f16', '#8fa8c4', '#8a97a3']];
+const rgb = c => [1, 3, 5].map(i => parseInt(c.substr(i, 2), 16)/255);
+function colors() {
+  const d = new Date(), t = d.getHours() + d.getMinutes()/60, i = HOURS.findIndex(r => r[0] > t), a = HOURS[i - 1], b = HOURS[i], f = (t - a[0])/(b[0] - a[0]);
+  return [1, 2, 3, 4, 5].map(j => rgb(a[j]).map((x, k) => mix(x, rgb(b[j])[k], f)));
+}
+
+// ======== Drawing ========
+let gl, sea, air, tA, tB, mesh, count, last = 0, raf = 0, timer = 0, tint;
+const COLS = 300, ROWS = 250;
+function build(vs, fs) {
+  const p = gl.createProgram();
+  for (const [type, id] of [[gl.VERTEX_SHADER, vs], [gl.FRAGMENT_SHADER, fs]]) { const s = gl.createShader(type);
+    gl.shaderSource(s, $(id).textContent.trim().replace(/^vec3 swell\(vec2 p\);$/m, $('swell').textContent)); gl.compileShader(s); gl.attachShader(p, s); }
+  gl.bindAttribLocation(p, 0, 'a'); gl.linkProgram(p);
+  if (!gl.getProgramParameter(p, gl.LINK_STATUS)) throw Error(gl.getProgramInfoLog(p) || 'shader');
+  const u = {}; for (let i = gl.getProgramParameter(p, gl.ACTIVE_UNIFORMS); i--;) { const n = gl.getActiveUniform(p, i).name; u[n] = gl.getUniformLocation(p, n); }
+  return {p, u};
+}
+function setup() {
+  sea = build('seaV', 'seaF'); air = build('skyV', 'skyF');
+  const pts = new Float32Array((COLS + 1)*(ROWS + 1)*2), idx = new Uint32Array(COLS*ROWS*6); let n = 0;
+  for (let j = 0, k = 0; j <= ROWS; j++) for (let i = 0; i <= COLS; i++) { pts[k++] = i/COLS*2 - 1; pts[k++] = j/ROWS; }
+  for (let j = 0; j < ROWS; j++) for (let i = 0; i < COLS; i++) { const a = j*(COLS + 1) + i, b = a + COLS + 1; idx.set([a, b, a + 1, a + 1, b, b + 1], n); n += 6; }
+  count = n; mesh = gl.createVertexArray(); gl.bindVertexArray(mesh);
+  gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer()); gl.bufferData(gl.ARRAY_BUFFER, pts, gl.STATIC_DRAW); gl.enableVertexAttribArray(0); gl.vertexAttribPointer(0, 2, gl.FLOAT, false, 0, 0);
+  gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, gl.createBuffer()); gl.bufferData(gl.ELEMENT_ARRAY_BUFFER, idx, gl.STATIC_DRAW);
+  const tex = f => { const t = gl.createTexture(); gl.bindTexture(gl.TEXTURE_2D, t); gl.texStorage2D(gl.TEXTURE_2D, 1, f, NX, NZ);
+    for (const [k, x] of [[gl.TEXTURE_MIN_FILTER, gl.LINEAR], [gl.TEXTURE_MAG_FILTER, gl.LINEAR], [gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE], [gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE]]) gl.texParameteri(gl.TEXTURE_2D, k, x); return t; };
+  tA = tex(gl.RGBA16F); tB = tex(gl.RGBA8);
+}
+function size() {
+  const w = innerWidth || 1, t = innerHeight || 1, d = min(devicePixelRatio || 1, 2, Math.sqrt(3e6/(w*t)));
+  W = cv.width = max(1, round(w*d)); H = cv.height = max(1, round(t*d)); look();
+}
+function draw() {
+  for (let j = 1; j < NZ - 1; j++) for (let i = 1, k = j*NX + 1; i < NX - 1; i++, k++) { const q = k*4, w = 1 - matter[k];
+    texA[q] = land[k] + h[k]*w;
+    texA[q + 1] = (land[k + 1] - land[k - 1] + (h[k + 1] - h[k - 1])*w)/(2*CELL); texA[q + 2] = (land[k + NX] - land[k - NX] + (h[k + NX] - h[k - NX])*w)/(2*CELL); texA[q + 3] = land[k];
+    texB[q] = matter[k]*255; texB[q + 1] = (shade[k] + (shade[k - NX] + shade[k + NX])*.5)*127; texB[q + 2] = foam[k]*255; }
+  if (!tint || tick % 300 < 2) tint = colors();
+  gl.viewport(0, 0, W, H); gl.bindVertexArray(mesh);
+  gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, tA); gl.texSubImage2D(gl.TEXTURE_2D, 0, 0, 0, NX, NZ, gl.RGBA, gl.FLOAT, texA);
+  gl.activeTexture(gl.TEXTURE1); gl.bindTexture(gl.TEXTURE_2D, tB); gl.texSubImage2D(gl.TEXTURE_2D, 0, 0, 0, NX, NZ, gl.RGBA, gl.UNSIGNED_BYTE, texB);
+  gl.enable(gl.DEPTH_TEST); gl.depthFunc(gl.LEQUAL); gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
+  for (const q of [sea, air]) {
+    const u = q.u; gl.useProgram(q.p);
+    gl.uniform4f(u.V, view.A, view.F, view.s, view.c); gl.uniform3fv(u.S1, tint[0]); gl.uniform3fv(u.S2, tint[1]); gl.uniform3fv(u.C, tint[3]);
+    if (q === sea) {
+      gl.uniform1i(u.A, 0); gl.uniform1i(u.B, 1); gl.uniform1f(u.Y, view.Y); gl.uniform1f(u.T, swellT.t % 6283.185); gl.uniform1f(u.M, 1);
+      gl.uniform4f(u.G, X0, Z0, NX*CELL, NZ*CELL); gl.uniform2f(u.Z, 0, .794); gl.uniform3fv(u.D, tint[2]); gl.uniform3fv(u.E, tint[4]); gl.uniform3f(u.L, -.74, .5, .45);
+      gl.uniform4fv(u['Q[0]'], hush.flat());
+    }
+    gl.drawElements(gl.TRIANGLES, count, gl.UNSIGNED_INT, 0);
+  }
+}
+function frame(ms) {
+  raf = 0;
+  if (document.hidden || gl.isContextLost()) return;
+  const gone = ms - last;
+  if (gone > 30) { const steps = min(3, max(1, round(gone/33.4)))*PACE; last = ms; for (let i = 0; i < steps; i++) pass(1/30); draw(); }
+  go();
+}
+function go() {
+  clearTimeout(timer); if (raf || document.hidden) return;
+  // With reduced motion the sea holds still, and only what is built changes, a little at a time.
+  if (calm.matches) timer = setTimeout(() => raf = requestAnimationFrame(ms => { for (let i = 0; i < 29; i++) pass(1/30); last = 0; frame(ms); }), 1000);
+  else raf = requestAnimationFrame(frame);
+}
+try {
+  gl = cv.getContext('webgl2', {alpha: false, antialias: true, powerPreference: 'low-power'});
+  if (!gl) throw Error('no webgl2');
+  size(); setup(); load(); wake(); draw(); go();
+  addEventListener('resize', () => { size(); draw(); });
+  document.addEventListener('visibilitychange', () => { if (document.hidden) save(); else { last = 0; go(); } });
+  addEventListener('pagehide', save); calm.addEventListener('change', go);
+  cv.addEventListener('webglcontextlost', e => { e.preventDefault(); cancelAnimationFrame(raf); clearTimeout(timer); raf = 0; });
+  cv.addEventListener('webglcontextrestored', () => { setup(); go(); });
+} catch (e) { console.warn(e); cv.hidden = true; }
+
+// ---- full screen, with a button that fades when the mouse rests ----
+const root = document.documentElement, ask = root.requestFullscreen || root.webkitRequestFullscreen, isFull = () => document.fullscreenElement || document.webkitFullscreenElement;
+if (!ask || !(document.fullscreenEnabled || document.webkitFullscreenEnabled)) $('full').hidden = true;
+$('full').onclick = () => { $('full').blur(); if (isFull()) (document.exitFullscreen || document.webkitExitFullscreen).call(document); else Promise.resolve(ask.call(root)).catch(() => $('full').hidden = true); };
+for (const e of ['fullscreenchange', 'webkitfullscreenchange']) document.addEventListener(e, () => $('full').textContent = isFull() ? 'Leave full screen' : 'Full screen');
+let idle; const show = () => { document.body.classList.remove('idle'); clearTimeout(idle); idle = setTimeout(() => document.body.classList.add('idle'), 2500); };
+for (const e of ['pointermove', 'pointerdown', 'keydown']) addEventListener(e, show); show();
+}
+</script>
+</body>
+</html>
