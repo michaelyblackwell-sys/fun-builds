@@ -1,6 +1,6 @@
 # Fun builds
 
-Ten small things made for the pleasure of making them: clocks, a cat, a sea, a house. Each folder stands alone and has its own README. There is no build step for the pages. Download the repo and open the file named in the table.
+Eight small things made for the pleasure of making them: clocks, a cat, a sea, a house. Each folder stands alone and has its own README. There is no build step for the pages. Download the repo and open the file named in the table.
 
 My portfolio projects are at [michaelyblackwell-sys.github.io](https://michaelyblackwell-sys.github.io/).
 
@@ -14,8 +14,6 @@ My portfolio projects are at [michaelyblackwell-sys.github.io](https://michaelyb
 | <img src="pictures/dust-clock.jpg" width="220" alt="The time drawn in drifting dust"> | [Dust Clock](dust-clock/) | A clock drawn in drifting dust, also as a Mac screensaver | `dust-clock/dust-clock.html` |
 | <img src="pictures/autumn-battery.jpg" width="220" alt="A pixel art tree with orange leaves"> | [Autumn Battery](autumn-battery/) | Your battery as a tree that drops its leaves as it drains | `autumn-battery/index.html` |
 | <img src="pictures/the-ocean.jpg" width="220" alt="A dark sea under a pink sky"> | [The Ocean](the-ocean/) | A sea to leave open full screen | `the-ocean/the-ocean.html` |
-| <img src="pictures/the-small-hours.jpg" width="220" alt="An apartment building with lit windows in the snow"> | [The Small Hours](the-small-hours/) | One apartment building on a snowy night, told through its windows | `the-small-hours/index.html` |
-| <img src="pictures/every-order-once.jpg" width="220" alt="Colored threads crossing under five numbered bells"> | [Every Order Once](every-order-once/) | Church bells ring through every order without repeating, and weave cloth as they go | `every-order-once/index.html` |
 
 ## Made with
 
