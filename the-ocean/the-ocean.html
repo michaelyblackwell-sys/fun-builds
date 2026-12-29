@@ -14,11 +14,11 @@ button:hover{background:rgba(30,56,64,.9)}
 button:focus-visible{outline:2px solid #f4efe6;outline-offset:3px}
 .idle{cursor:none}
 .idle button:not(:focus-visible){opacity:0;pointer-events:none}
-</style>
+#detail{bottom:82px}</style>
 </head>
 <body>
 <canvas id="c" role="img" aria-label="The sea"></canvas>
-<button id="full">Full screen</button>
+<button id="detail">Use low power</button><button id="full">Full screen</button>
 
 <script type="x-shader" id="seaV">#version 300 es
 precision highp float;
@@ -451,7 +451,7 @@ function setup() {
   tA = tex(gl.RGBA16F); tB = tex(gl.RGBA8);
 }
 function size() {
-  const w = innerWidth || 1, t = innerHeight || 1, d = min(devicePixelRatio || 1, 2, Math.sqrt(3e6/(w*t)));
+  const w = innerWidth || 1, t = innerHeight || 1, d = min(devicePixelRatio || 1, 2, Math.sqrt(($('detail').dataset.low?8e5:3e6)/(w*t)));
   W = cv.width = max(1, round(w*d)); H = cv.height = max(1, round(t*d)); look();
 }
 function draw() {
@@ -500,6 +500,7 @@ try {
 } catch (e) { console.warn(e); cv.hidden = true; }
 
 // ---- full screen, with a button that fades when the mouse rests ----
+$('detail').onclick=()=>{const b=$('detail');if(b.dataset.low)delete b.dataset.low;else b.dataset.low='yes';b.textContent=b.dataset.low?'Full detail':'Use low power';dispatchEvent(new Event('resize'))};
 const root = document.documentElement, ask = root.requestFullscreen || root.webkitRequestFullscreen, isFull = () => document.fullscreenElement || document.webkitFullscreenElement;
 if (!ask || !(document.fullscreenEnabled || document.webkitFullscreenEnabled)) $('full').hidden = true;
 $('full').onclick = () => { $('full').blur(); if (isFull()) (document.exitFullscreen || document.webkitExitFullscreen).call(document); else Promise.resolve(ask.call(root)).catch(() => $('full').hidden = true); };

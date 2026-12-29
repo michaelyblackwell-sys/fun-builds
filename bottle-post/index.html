@@ -129,7 +129,7 @@ ol{margin:0;padding-left:1.3em;display:grid;gap:8px;max-width:62ch}
       <p id="msg" role="status"></p>
       <p class="hint">The sea picks the day at random and doesn’t say which.</p>
     </form>
-    <section id="shelf" class="sheet"><div><h2>On the shelf</h2><button type="button" class="x">Close</button></div><p id="none">Notes you keep will stand here.</p><ul id="list" hidden></ul></section>
+    <section id="shelf" class="sheet"><section><button type="button" id="exportNotes">Back up text</button><button type="button" id="importNotes">Restore text</button><input type="file" hidden id="noteFile" accept=".json"><small id="backupStatus" role="status">Pictures excluded</small></section><div><h2>On the shelf</h2><button type="button" class="x">Close</button></div><p id="none">Notes you keep will stand here.</p><ul id="list" hidden></ul></section>
     <section id="set" class="sheet"></section>
   </div>
   <section id="setup">
@@ -155,6 +155,26 @@ const store={get(k,d){try{const v=localStorage.getItem('bp-'+k);return v==null?d
    {text, thrown, last, again, span, lands, state:'sea'|'shelf', kept, pic?}   pic names a picture kept by `pics`; older notes have none
    A bottle is ashore when state is 'sea' and lands has passed, so nothing has to be running on the day. */
 let notes=new Map(),db=null,pics=null,loaded=false,shown=null,ashore=[];
+$('#exportNotes').onclick=()=>{
+ if(!loaded)return $('#backupStatus').textContent='Wait for notes to finish loading';
+ const a=document.createElement('a'),url=URL.createObjectURL(new Blob([JSON.stringify([...notes.values()].map(({pic,...n})=>n))],{type:'application/json'}));
+ a.href=url;a.download='BottleNotes.json';a.click();setTimeout(()=>URL.revokeObjectURL(url),2000)
+};
+$('#importNotes').onclick=()=>$('#noteFile').click();
+$('#noteFile').onchange=async e=>{
+ const msg=$('#backupStatus');
+ if(!loaded||!db)return msg.textContent='Connect your notes before restoring';
+ try{
+ const rows=JSON.parse(await e.target.files[0].text());
+ if(!Array.isArray(rows)||!rows.every(n=>n&&typeof n.text==='string'&&n.text.length<=8000&&Number.isFinite(n.lands)&&['shelf','sea'].includes(n.state)&&/^[a-zA-Z0-9_-]{1,120}$/.test(n.id)))throw Error();
+ let count=0;
+ for(const {id,text,lands,state,thrown,last,again,span,kept} of rows){
+ if(notes.has(id))continue;
+ await db.doc('bottles/'+id).set({text,lands,state,thrown:+thrown||lands,last:+last||lands,again:+again||0,span:+span||30,kept:+kept||0});count++
+ }
+ msg.textContent=count+' notes restored. Existing notes kept.'
+ }catch{msg.textContent='Restore incomplete. Check the backup and connection.'}finally{e.target.value=''}
+};
 const landed=n=>n.state==='sea'&&n.lands<=Date.now(),keyOf=n=>n.id+':'+n.lands;
 /* hour of the day, Eastern time */
 const east=t=>{const p=new Intl.DateTimeFormat('en-US',{timeZone:'America/New_York',hour:'numeric',minute:'numeric',hourCycle:'h23'}).formatToParts(t),g=k=>+p.find(x=>x.type===k).value;return g('hour')+g('minute')/60};

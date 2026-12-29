@@ -27,7 +27,7 @@ button:focus-visible,input:focus-visible{outline:2px solid #fff6e8;outline-offse
 <body>
 <canvas id="c" aria-hidden="true"></canvas>
 <time id="t"></time>
-<nav><label for="grain">Fine <input id="grain" type="range" min="-10" max="20" step="1" value="0" aria-label="Dust, from fine to coarse"> Coarse</label><button id="full">Full screen</button><button id="h24">24-hour time</button></nav>
+<nav><input id="tint" type="color" aria-label="Light color" value="#ffdc99"><label for="grain">Fine <input id="grain" type="range" min="-10" max="20" step="1" value="0" aria-label="Dust, from fine to coarse"> Coarse</label><button id="full">Full screen</button><button id="h24">24-hour time</button></nav>
 
 <!-- Shared by both programs: how bright the light is at a point. Units are screen heights, y down. -->
 <script type="x-shader" id="common">
@@ -131,7 +131,7 @@ function light(ms) {
   const mix = j => rgb(a[j]).map((x, k) => x + (rgb(b[j])[k] - x)*f);
   // sun from 6 to 18, moon from 18 to 6, each crossing left to right and faint at the change
   const day = h >= 6 && h < 18, u = ((h + 18) % 12)/12, r = Math.PI*(.2 + .6*u);
-  return {wall: mix(1), color: mix(2), dir: [Math.cos(r), Math.sin(r)], power: (day ? 1 : .7)*(.3 + .7*Math.sin(Math.PI*u))};
+  return {wall: mix(1), color: !SAVER && $('tint').dataset.active ? rgb($('tint').value) : mix(2), dir: [Math.cos(r), Math.sin(r)], power: (day ? 1 : .7)*(.3 + .7*Math.sin(Math.PI*u))};
 }
 
 // ---- the dust ----
@@ -266,6 +266,8 @@ document.fonts.load('100px Digits', '0123456789:').then(start, start);
 const label = () => $('h24').textContent = h24 ? '12-hour time' : '24-hour time';
 label();
 $('h24').onclick = () => { h24 = !h24; label(); try { localStorage.setItem('dust-clock-24', h24 ? 'yes' : 'no'); } catch (e) {} if (gl) { born = Date.now(); redraw(); } else $('t').textContent = read(Date.now()).join(':'); };
+try{if(localStorage.getItem('dustTint'))$('tint').dataset.active='1';$('tint').value=localStorage.getItem('dustTint')||'#ffdc99'}catch{}
+$('tint').oninput=e=>{$('tint').dataset.active='1';try{localStorage.setItem('dustTint',e.target.value)}catch{}if(gl)redraw()};
 $('grain').value = grain;
 $('grain').oninput = e => { grain = +e.target.value; try { localStorage.setItem('dust-clock-grain', grain); } catch (e) {} if (gl) redraw(); };
 const root = document.documentElement, ask = root.requestFullscreen || root.webkitRequestFullscreen, isFull = () => document.fullscreenElement || document.webkitFullscreenElement;

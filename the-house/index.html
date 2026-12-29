@@ -327,7 +327,8 @@ const lum = h => { const n = parseInt(h.slice(1), 16); return ((n >> 16) * .3 + 
 root.DeskCat = { random, encode, decode, parse, label, describe, draw, stride, poses: ['stand', 'walk', 'sit', 'loaf', 'sleep', 'stretch', 'wash', 'climb', 'jump', 'fall'] };
 })(typeof window !== 'undefined' ? window : globalThis);
 </script>
-<script src="https://cdn.jsdelivr.net/npm/three@0.149.0/build/three.min.js"></script>
+<script src="three.min.js"></script>
+<script>if(!window.THREE){const m=document.createElement('dialog');m.innerHTML='<h2>The House is offline</h2><p>The 3D engine could not load. Reconnect to explore, or look at the hall below.</p><img style="max-width:70vw" src="../pictures/the-house.jpg" alt="The marble hall"><button onclick="location.reload()">Retry</button>';document.body.append(m);m.showModal()}</script>
 <script id="cat3d">
 /* A copy of cat-3d.js, beside this page */
 /* cat-3d.js: the same cats as cat.js, as solid ones you can walk around. Needs three.js and cat.js.
@@ -601,7 +602,7 @@ root.Cat3D.styles = styles;
 })(typeof window !== 'undefined' ? window : globalThis);
 </script>
 <script>
-{
+if(window.THREE){
 const $=i=>document.getElementById(i),PI=Math.PI,cl=(x,a=0,b=1)=>x<a?a:x>b?b:x,mix=(a,b,t)=>a+(b-a)*t,ss=(a,b,x)=>{x=cl((x-a)/(b-a));return x*x*(3-2*x)};
 const el=(t,p={},...k)=>{const e=document.createElement(t);for(const n in p)n in e?e[n]=p[n]:e.setAttribute(n,p[n]);e.append(...k.filter(x=>x!=null&&x!==false));return e};
 const calm=matchMedia('(prefers-reduced-motion:reduce)'),small=matchMedia('(pointer:coarse)').matches;
@@ -1045,6 +1046,8 @@ function showCat(){const build=b=>{const kept=state.cat?.code==cat.code,c=el('ca
 
 /* ---------- Every frame ---------- */
 let ratio=Math.min(devicePixelRatio||1,small?1.6:1.75),slow=0,last=0,clockT=0;
+const quality=btn('Low power',()=>{const low=quality.textContent==='Low power';ratio=low?.75:Math.min(devicePixelRatio||1,1.75);quality.textContent=low?'Full detail':'Low power';fit()});
+quality.style.cssText='position:fixed;bottom:12px;right:12px;z-index:8';document.body.append(quality);
 function fit(){if(!gl)return;const w=innerWidth,h=innerHeight;gl.setPixelRatio(ratio);gl.setSize(w,h,false);cam.aspect=w/h;cam.fov=w<h?74:62;const open=!side.hidden;if(open&&w>=1000)cam.setViewOffset(w,h,210,0,w,h);else if(open&&w<760)cam.setViewOffset(w,h,0,h*.3,w,h);else cam.clearViewOffset();cam.updateProjectionMatrix();mirror.setSize(Math.round(w*ratio*(small?.35:.5)),Math.round(h*ratio*(small?.35:.5)))}
 addEventListener('resize',fit);
 const up3=new V3,tg=new V3,plane=new THREE.Plane(new V3(0,1,0),0);

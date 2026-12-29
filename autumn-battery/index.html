@@ -335,6 +335,7 @@ const draw=()=>{$('#out').textContent=lv.value+'%';plug.setAttribute('aria-press
 lv.oninput=()=>{live=false;draw()};plug.onclick=()=>{live=false;on=!on;draw()};draw();
 if(navigator.getBattery){const b=$('#follow');b.hidden=false;let asked=false;let last=null;b.onclick=async()=>{live=true;if(last)last();if(asked)return;asked=true;
   if(!await webBattery((l,c)=>{last=()=>{lv.value=l;on=c;draw()};if(live)last()}))b.textContent='This browser won’t share its battery level.'}}
+if(!navigator.getBattery){const b=$('#follow');b.hidden=false;b.disabled=true;b.textContent='Preview only · move the slider to simulate a charge.'}
 const all=[big];
 for(const[l,p,name]of[[100,0,'100%'],[70,0,'70%'],[40,0,'40%'],[15,0,'15%'],[5,0,'5%'],[60,1,'60%, plugged in']]){const f=document.createElement('figure'),c=document.createElement('canvas'),n=document.createElement('figcaption');c.setAttribute('role','img');c.setAttribute('aria-label','Tree at '+name);n.textContent=name;f.append(c,n);$('#row').append(f);const t=Tree(c);all.push(t);t.set(l,p,false,true);new ResizeObserver(()=>t.redraw()).observe(c)}
 new ResizeObserver(()=>big.redraw()).observe($('#big'));

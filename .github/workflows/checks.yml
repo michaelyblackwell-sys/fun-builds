@@ -1,0 +1,13 @@
+name: Project checks
+on: [push, pull_request, workflow_dispatch]
+permissions:
+  contents: read
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Rebuild and test
+        run: |
+          node will-it-fit/tests/geo.js
+          node --check will-it-fit/app.js

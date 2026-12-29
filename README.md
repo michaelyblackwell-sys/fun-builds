@@ -17,6 +17,10 @@ My portfolio projects are at [michaelyblackwell-sys.github.io](https://michaelyb
 
 ## Made with
 
-Plain HTML, CSS and JavaScript, plus Swift for the two Mac widgets. The House uses [three.js](https://threejs.org/) (MIT License), loaded from jsDelivr. The typefaces are all under the SIL Open Font License, and most are loaded from Google Fonts. Each README names its own.
+Plain HTML, CSS and JavaScript, plus Swift for the two Mac widgets. The House uses [three.js](https://threejs.org/) (MIT License), bundled locally for offline use. The typefaces are all under the SIL Open Font License, and most are loaded from Google Fonts. Each README names its own.
 
 Desk Cat, Autumn Battery and Bottle Post can also be installed as small Mac apps, and The House as an app too, but only through the Claude app for Mac.
+
+## Live floor planner
+
+[Open Will It Fit](https://michaelyblackwell-sys.github.io/fit/). Use Export JSON to keep a copy of the layout, custom furniture, preferences and undo history.

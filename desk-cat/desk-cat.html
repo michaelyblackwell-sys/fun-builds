@@ -634,7 +634,13 @@ function paint(t) { const d = cv.width / (CW * K), climb = pose === 'climb', ox 
   cv.style.transform = `translate(${px - org.x}px,${py - org.y}px)`;
   if (!bub.hidden) { if (t > bubT) bub.hidden = true; else { const w = bub.offsetWidth, tall = { sleep: 50, loaf: 62, stretch: 60 }[pose] || 104; bub.style.transform = `translate(${clamp(x + dir * 24 * K - w / 2 - org.x, 2, Math.max(2, innerWidth - w - 2))}px,${Math.max(2, y - tall * K * looks.size - 34 - org.y)}px)`; } } }
 const asking = () => root.classList.contains('ask'); // the opening screen, in an ordinary window: no cat walks there and nothing moves the window
-function frame() { timer = 0; if (hide() || document.hidden || asking()) return; const t = now(), dt = Math.min(.12, t - last); last = t; update(pose === 'sleep' || pose === 'loaf' || pose === 'sit' ? Math.min(1, dt * 1) : dt);
+const pauseMotion=document.createElement('button');
+pauseMotion.type='button';
+const motionLabel=()=>{pauseMotion.textContent=st.opt.paused?'Resume walking':'Pause walking'};
+if(st.opt.paused===undefined)st.opt.paused=matchMedia('(prefers-reduced-motion:reduce)').matches;
+motionLabel();pauseMotion.onclick=()=>{st.opt.paused=!st.opt.paused;keep();motionLabel();wake()};
+document.getElementById('desc').after(pauseMotion);
+function frame() { timer = 0; if(st.opt.paused){paint(now());return} if (hide() || document.hidden || asking()) return; const t = now(), dt = Math.min(.12, t - last); last = t; update(pose === 'sleep' || pose === 'loaf' || pose === 'sit' ? Math.min(1, dt * 1) : dt);
   if (t > nextBlink) { blink = 1; if (t > nextBlink + .14) { blink = 0; nextBlink = t + rnd(2.5, 7); } } paint(t);
   const s = steps[0]; clearTimeout(timer); timer = setTimeout(frame, s && moving(s) ? 33 : !bub.hidden || pose === 'wash' || pose === 'stretch' || pose === 'stand' ? 60 : pose === 'sleep' ? 240 : 120); }
 function wake() { stage.hidden = hide() || shifting || asking(); clearTimeout(timer); timer = 0; if (!hide() && !document.hidden && !asking()) { last = now(); timer = setTimeout(frame, 0); } }
