@@ -2,7 +2,7 @@
 
 Seven small things made for the pleasure of making them: clocks, a cat, a sea, a house. Each folder stands alone and has its own README. There is no build step for the pages. Download the repo and open the file named in the table.
 
-My portfolio projects are at [michaelyblackwell-sys.github.io](https://michaelyblackwell-sys.github.io/).
+My portfolio projects are at [michaelyblackwell.com](https://michaelyblackwell.com/).
 
 | | Project | What it is | Open |
 |---|---|---|---|
@@ -22,4 +22,4 @@ Desk Cat, Autumn Battery and Bottle Post can also be installed as small Mac apps
 
 ## Live floor planner
 
-[Open Will It Fit](https://michaelyblackwell-sys.github.io/fit/). Use Export JSON to keep a copy of the layout, custom furniture, preferences and undo history.
+[Open Will It Fit](https://michaelyblackwell.com/fit/). Use Export JSON to keep a copy of the layout, custom furniture, preferences and undo history.
